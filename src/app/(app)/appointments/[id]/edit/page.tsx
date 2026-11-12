@@ -17,6 +17,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { updateAppointment } from "@/app/actions/appointment-actions";
 import { useAppointmentDetail } from "@/client/appointments/queries";
+import { useSyncedDraft } from "@/hooks/use-synced-draft";
 
 type AppointmentActionState = Awaited<
   ReturnType<typeof updateAppointment>
@@ -34,6 +35,9 @@ const EditAppointmentPage = ({
   const router = useRouter();
   const { id } = use(params);
   const { isPending, isError, data: appointment } = useAppointmentDetail(id);
+  // A background refetch of the appointment does not disturb an edit in progress;
+  // a committed change to it replaces the draft. See `useSyncedDraft`.
+  const { draft, update } = useSyncedDraft(appointment);
   const [result, submit, isSubmitting] = useActionState(
     async (_previous: AppointmentActionState, formData: FormData) =>
       updateAppointment(formData),
@@ -48,7 +52,7 @@ const EditAppointmentPage = ({
     );
   }
 
-  if (isError || !appointment) {
+  if (isError || !appointment || !draft) {
     return (
       <div className="flex justify-center items-center h-40">
         <p className="text-red-600">Appointment not found</p>
@@ -104,7 +108,10 @@ const EditAppointmentPage = ({
                   name="startDateTime"
                   type="datetime-local"
                   required
-                  defaultValue={toDateTimeLocalValue(appointment.startDateTime, zone)}
+                  value={toDateTimeLocalValue(draft.startDateTime, zone)}
+                  onChange={(event) =>
+                    update("startDateTime", event.target.value)
+                  }
                 />
               </div>
 
@@ -117,7 +124,10 @@ const EditAppointmentPage = ({
                   name="endDateTime"
                   type="datetime-local"
                   required
-                  defaultValue={toDateTimeLocalValue(appointment.endDateTime, zone)}
+                  value={toDateTimeLocalValue(draft.endDateTime, zone)}
+                  onChange={(event) =>
+                    update("endDateTime", event.target.value)
+                  }
                 />
                 {fieldError("endDateTime") && (
                   <p className="text-sm text-red-600">
@@ -135,7 +145,13 @@ const EditAppointmentPage = ({
                 <Select
                   name="appointmentType"
                   required
-                  defaultValue={appointment.appointmentType}
+                  value={draft.appointmentType}
+                  onValueChange={(value) =>
+                    update(
+                      "appointmentType",
+                      value as typeof draft.appointmentType,
+                    )
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="" />
@@ -156,7 +172,13 @@ const EditAppointmentPage = ({
                 <Label htmlFor="appointmentStatus">Status</Label>
                 <Select
                   name="appointmentStatus"
-                  defaultValue={appointment.appointmentStatus}
+                  value={draft.appointmentStatus}
+                  onValueChange={(value) =>
+                    update(
+                      "appointmentStatus",
+                      value as typeof draft.appointmentStatus,
+                    )
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="" />
@@ -177,7 +199,13 @@ const EditAppointmentPage = ({
                 <Textarea
                   id="reason"
                   name="reason"
-                  defaultValue={appointment.reason ?? ""}
+                  value={draft.reason ?? ""}
+                  onChange={(event) =>
+                    update(
+                      "reason",
+                      event.target.value === "" ? null : event.target.value,
+                    )
+                  }
                 />
               </div>
             </div>

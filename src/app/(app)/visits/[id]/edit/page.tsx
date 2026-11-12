@@ -18,6 +18,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { updateVisit } from "@/app/actions/visit-actions";
 import { invalidateVisitWrites, useVisitDetail } from "@/client/visits/queries";
+import { useSyncedDraft } from "@/hooks/use-synced-draft";
 import { visitPage } from "@/server/visits/contract";
 
 type VisitActionState = Awaited<ReturnType<typeof updateVisit>> | null;
@@ -36,6 +37,9 @@ const EditVisitPage = ({ params }: { params: Promise<{ id: string }> }) => {
   const queryClient = useQueryClient();
   const { id } = use(params);
   const { data: visit, isPending, isError } = useVisitDetail(id);
+  // A background refetch of the visit does not disturb an edit in progress; a
+  // committed change to it replaces the draft. See `useSyncedDraft`.
+  const { draft, update } = useSyncedDraft(visit);
 
   // The action reports rather than redirecting, so the reads the edit changed are
   // invalidated before the page moves on to the visit it edited.
@@ -61,7 +65,7 @@ const EditVisitPage = ({ params }: { params: Promise<{ id: string }> }) => {
     );
   }
 
-  if (isError || !visit) {
+  if (isError || !visit || !draft) {
     return (
       <div className="flex justify-center items-center h-40">
         <p className="text-red-600">Visit not found</p>
@@ -115,7 +119,10 @@ const EditVisitPage = ({ params }: { params: Promise<{ id: string }> }) => {
                   name="startDateTime"
                   type="datetime-local"
                   required
-                  defaultValue={toDateTimeLocalValue(visit.startDateTime, zone)}
+                  value={toDateTimeLocalValue(draft.startDateTime, zone)}
+                  onChange={(event) =>
+                    update("startDateTime", event.target.value)
+                  }
                 />
                 {fieldError("startDateTime") && (
                   <p className="text-sm text-red-600">
@@ -131,7 +138,10 @@ const EditVisitPage = ({ params }: { params: Promise<{ id: string }> }) => {
                 <Select
                   name="visitType"
                   required
-                  defaultValue={visit.visitType}
+                  value={draft.visitType}
+                  onValueChange={(value) =>
+                    update("visitType", value as typeof draft.visitType)
+                  }
                 >
                   <SelectTrigger>
                     <SelectValue placeholder="" />
@@ -159,7 +169,13 @@ const EditVisitPage = ({ params }: { params: Promise<{ id: string }> }) => {
                 <Textarea
                   id="reason"
                   name="reason"
-                  defaultValue={visit.reason ?? ""}
+                  value={draft.reason ?? ""}
+                  onChange={(event) =>
+                    update(
+                      "reason",
+                      event.target.value === "" ? null : event.target.value,
+                    )
+                  }
                 />
                 {fieldError("reason") && (
                   <p className="text-sm text-red-600">{fieldError("reason")}</p>

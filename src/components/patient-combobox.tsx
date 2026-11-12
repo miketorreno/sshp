@@ -75,7 +75,6 @@ export function PatientCombobox({
             role="combobox"
             aria-expanded={open}
             className="w-[250px] justify-between"
-            onClick={() => selectedPatient && onSelectChange(selectedPatient)}
           >
             {selectedPatient ? selectedPatient.email : "Select a patient..."}
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />

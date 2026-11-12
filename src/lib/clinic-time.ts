@@ -275,6 +275,17 @@ export function toDateTimeLocalValue(
 ): string {
   if (instant == null || instant === "") return "";
 
+  if (typeof instant === "string") {
+    // A `datetime-local` input hands back a wall clock with no zone. That is
+    // already the value the field wants; reading it with `Date` would resolve it
+    // in the browser's zone and shift every value the clinician typed.
+    const wallClock = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}):(\d{2})(?::\d{2})?$/.exec(
+      instant.trim(),
+    );
+
+    if (wallClock) return `${wallClock[1]}T${wallClock[2]}:${wallClock[3]}`;
+  }
+
   const date = toInstant(instant);
   if (!date) return "";
 
@@ -301,6 +312,29 @@ export function toDateInputValue(
   const { year, month, day } = wallClockOf(date, zone);
 
   return `${pad(year, 4)}-${pad(month)}-${pad(day)}`;
+}
+
+/**
+ * The value a date field shows when it may hold either an instant or a day.
+ *
+ * `toDateInputValue` reads every string through `Date`, which is right for an
+ * instant and wrong for a day: `new Date("2001-06-15")` is UTC midnight, so a
+ * clinic west of UTC renders it as the day before. A form that holds the day the
+ * clinician just typed is holding a wall clock of whole days, not an instant, and
+ * must not resolve it again. A `YYYY-MM-DD` value is therefore returned untouched;
+ * anything else is an instant and is rendered as the clinic's day.
+ */
+export function toDateOnlyValue(
+  value: Date | string | null | undefined,
+  zone: string,
+): string {
+  if (value == null || value === "") return "";
+
+  if (typeof value === "string" && /^\d{4}-\d{2}-\d{2}$/.test(value.trim())) {
+    return value.trim();
+  }
+
+  return toDateInputValue(value, zone);
 }
 
 /**
