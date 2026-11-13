@@ -153,7 +153,9 @@ const EditPatientPage = ({ params }: { params: Promise<{ id: string }> }) => {
                 </Select>
               </div>
               <div className="grid gap-3">
-                <Label htmlFor="bloodGroup">Blood Type</Label>
+                <Label htmlFor="bloodGroup">
+                  Blood Type<span className="text-red-500">*</span>
+                </Label>
                 <Select
                   name="bloodGroup"
                   required
@@ -202,9 +204,7 @@ const EditPatientPage = ({ params }: { params: Promise<{ id: string }> }) => {
 
             <div className="grid md:grid-cols-2 gap-10">
               <div className="grid gap-3">
-                <Label htmlFor="phone">
-                  Phone<span className="text-red-500">*</span>
-                </Label>
+                <Label htmlFor="phone">Phone</Label>
                 <Input
                   id="phone"
                   name="phone"
@@ -221,6 +221,7 @@ const EditPatientPage = ({ params }: { params: Promise<{ id: string }> }) => {
                   id="email"
                   name="email"
                   type="email"
+                  required
                   value={formData.email ?? ""}
                   onChange={handleChange}
                 />

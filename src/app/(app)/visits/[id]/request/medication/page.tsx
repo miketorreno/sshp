@@ -114,7 +114,7 @@ const AddMedicationRequest = ({ params }: { params: Promise<{ id: string }> }) =
                 <Label htmlFor="medicationId">
                   Medication<span className="text-red-500">*</span>
                 </Label>
-                <Select name="medicationId">
+                <Select name="medicationId" required>
                   <SelectTrigger id="medicationId" className="w-full">
                     <SelectValue
                       placeholder={
