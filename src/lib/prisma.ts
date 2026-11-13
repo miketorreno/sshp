@@ -1,5 +1,4 @@
 import { PrismaClient } from "../generated/prisma";
-import { withAccelerate } from "@prisma/extension-accelerate";
 import { requireRuntimeEnv } from "@/lib/runtime-env";
 
 /**
@@ -20,12 +19,5 @@ export function getPrisma(): PrismaClient {
 function connect(): PrismaClient {
   requireRuntimeEnv("DATABASE_URL");
 
-  // Accelerate only adds cache and waitForWindow on top of the base client, and
-  // no call site uses them. Exposing its return type instead costs us Prisma's
-  // relation inference: `include` given as a variable (VISIT_RELATIONS and
-  // friends) resolves to the bare row type, so every read that maps to a
-  // `*WithRelations` shape stops typechecking. The seam therefore stays on
-  // `PrismaClient`, which is also the type call sites saw before this accessor
-  // existed.
-  return new PrismaClient().$extends(withAccelerate()) as unknown as PrismaClient;
+  return new PrismaClient();
 }
