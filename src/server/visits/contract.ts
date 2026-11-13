@@ -21,6 +21,11 @@ export type VisitListQuery = {
   /** The last day of the window, as `YYYY-MM-DD`. */
   to?: string;
   visitType?: VisitType;
+  /**
+   * One patient's visits, newest first. A patient's history reads backwards from
+   * the latest visit, while the clinic's day list reads forwards from its start.
+   */
+  patientId?: string;
   limit?: number;
 };
 
@@ -70,6 +75,7 @@ export const visitApiPaths = {
       from: query.from,
       to: query.to,
       visitType: query.visitType,
+      patientId: query.patientId,
       limit: query.limit,
     })) {
       if (value === undefined) continue;

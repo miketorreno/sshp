@@ -26,6 +26,7 @@ type Include = Record<string, boolean | RelationQuery> | undefined;
 type RelationQuery = {
   where?: Condition;
   orderBy?: Record<string, "asc" | "desc">;
+  take?: number;
   select?: Select;
   include?: Include;
 };
@@ -461,7 +462,7 @@ function children(
   if (query === false) return [];
   if (!collections) return [];
 
-  const { where, orderBy, select, include } = query as RelationQuery;
+  const { where, orderBy, take, select, include } = query as RelationQuery;
   const owner = CHILD_OWNER[name];
   const found = collections[VISIT_CHILDREN[name]]
     .filter((child) => child[owner] === row.id && matches(child, where))
@@ -469,7 +470,7 @@ function children(
 
   sort(found, orderBy);
 
-  return found;
+  return found.slice(0, take);
 }
 
 function sort(
