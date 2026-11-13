@@ -108,7 +108,7 @@ const ArchivePage = () => {
 
 const PatientsPanel = () => {
   const { can } = usePermissions();
-  const { restoringId, restore } = useArchiveRestorer("Patient");
+  const { restoringId, restore } = useArchiveRestorer("Patient", "patients");
   const paging = useArchivePage();
   const read = useArchivedRecords("patients", {
     page: paging.page,
@@ -141,7 +141,10 @@ const PatientsPanel = () => {
 
 const AppointmentsPanel = () => {
   const { can } = usePermissions();
-  const { restoringId, restore } = useArchiveRestorer("Appointment");
+  const { restoringId, restore } = useArchiveRestorer(
+    "Appointment",
+    "appointments",
+  );
   const paging = useArchivePage();
   const read = useArchivedRecords("appointments", {
     page: paging.page,
@@ -174,7 +177,7 @@ const AppointmentsPanel = () => {
 
 const VisitsPanel = () => {
   const { can } = usePermissions();
-  const { restoringId, restore } = useArchiveRestorer("Visit");
+  const { restoringId, restore } = useArchiveRestorer("Visit", "visits");
   const paging = useArchivePage();
   const read = useArchivedRecords("visits", {
     page: paging.page,
@@ -205,7 +208,7 @@ const VisitsPanel = () => {
 
 const VitalsPanel = () => {
   const { can } = usePermissions();
-  const { restoringId, restore } = useArchiveRestorer("Reading");
+  const { restoringId, restore } = useArchiveRestorer("Reading", "vitals");
   const paging = useArchivePage();
   const read = useArchivedRecords("vitals", {
     page: paging.page,
@@ -240,7 +243,7 @@ const VitalsPanel = () => {
 
 const OrdersPanel = () => {
   const { can } = usePermissions();
-  const { restoringId, restore } = useArchiveRestorer("Order");
+  const { restoringId, restore } = useArchiveRestorer("Order", "orders");
   const paging = useArchivePage();
   const read = useArchivedRecords("orders", {
     page: paging.page,

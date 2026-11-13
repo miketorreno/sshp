@@ -2,12 +2,22 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
-import { invalidateArchiveWrites } from "@/client/archive/queries";
+import {
+  invalidateArchiveWrites,
+  type RestoredArchiveRecord,
+} from "@/client/archive/queries";
 import type { ActionResult } from "@/lib/action-result";
 import {
   restoreBlockedCopy,
-  type RestoreBlockedBy,
+  type ArchiveSectionKey,
 } from "@/server/archive/contract";
+import type { ArchivedAppointmentDto } from "@/server/appointments/dto";
+import type { ArchivedPatientDto } from "@/server/patients/dto";
+import type {
+  ArchivedOrderDto,
+  ArchivedVisitDto,
+  ArchivedVitalsDto,
+} from "@/server/visits/dto";
 
 /**
  * Restoring from the archive.
@@ -17,18 +27,29 @@ import {
  * section's button passes the command it means to run, and this holds the one
  * thing all five answers the same way: what the reader is told.
  *
+ * The hook is told which section it restores from, so it knows what the restored
+ * record belongs to and forgets the clinical reads it reappears in along with the
+ * archive: the visit page is the one the order was missing from, not the visit
+ * section of the archive.
+ *
  * A refusal names what stands in the way rather than repeating "not found". The read
  * already said which ancestor is still archived, and naming it is the difference
  * between an instruction and a dead end.
  */
 
-/** What every archived row offers a Restore: its own id, and what blocks it. */
-export type ArchiveRestorable = {
-  id: string;
-  restoreBlockedBy: RestoreBlockedBy | null;
+/** The archived row each section restores, so the section names the row's shape. */
+type RestorableBySection = {
+  patients: ArchivedPatientDto;
+  appointments: ArchivedAppointmentDto;
+  visits: ArchivedVisitDto;
+  vitals: ArchivedVitalsDto;
+  orders: ArchivedOrderDto;
 };
 
-export function useArchiveRestorer(title: string) {
+export function useArchiveRestorer<S extends ArchiveSectionKey>(
+  title: string,
+  section: S,
+) {
   const queryClient = useQueryClient();
   const [restoringId, setRestoringId] = useState<string | null>(null);
   const [isRestoring, startTransition] = useTransition();
@@ -38,8 +59,8 @@ export function useArchiveRestorer(title: string) {
    * the same archive, and the reader is told about neither. `restoringId` is the
    * row to wait on, so one button says "Restoring" while the rest say nothing.
    */
-  const restore = <T extends ArchiveRestorable>(
-    row: T,
+  const restore = (
+    row: RestorableBySection[S],
     run: () => Promise<ActionResult<unknown>>,
   ) => {
     if (isRestoring) return;
@@ -54,7 +75,10 @@ export function useArchiveRestorer(title: string) {
         );
       } else {
         toast.success(`${title} record restored`);
-        await invalidateArchiveWrites(queryClient);
+        await invalidateArchiveWrites(
+          queryClient,
+          restoredRecord(section, row),
+        );
       }
 
       setRestoringId(null);
@@ -65,4 +89,32 @@ export function useArchiveRestorer(title: string) {
   // landing and the re-read finishing, the row is either gone or unblocked, so a
   // lingering id would leave a button waiting on a record that is no longer there.
   return { restoringId: isRestoring ? restoringId : null, restore };
+}
+
+/**
+ * Which record the section just restored, addressed the way its domain reads it.
+ *
+ * A reading and an order are read through the visit they belong to; everything else
+ * is read by its own id. The section is what decides, so the caller cannot forget to
+ * pass the visit an order came from.
+ */
+function restoredRecord(
+  section: ArchiveSectionKey,
+  row: RestorableBySection[ArchiveSectionKey],
+): RestoredArchiveRecord {
+  switch (section) {
+    case "vitals":
+    case "orders":
+      // Only the two records read through a visit carry one. The section and the
+      // row type are bound together by `useArchiveRestorer`, so the row here is
+      // always one of these two even though the helper sees the whole union.
+      return {
+        section,
+        visitId: (row as RestorableBySection["vitals" | "orders"]).visitId,
+      };
+    case "patients":
+    case "appointments":
+    case "visits":
+      return { section, id: row.id };
+  }
 }
