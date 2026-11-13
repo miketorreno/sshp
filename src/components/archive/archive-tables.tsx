@@ -11,6 +11,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { formatClinicDateTime } from "@/lib/clinic-time";
+import { formatPatientName } from "@/lib/patient-name";
 import type { RestoreBlockedBy } from "@/server/archive/contract";
 import { restoreBlockedCopy } from "@/server/archive/contract";
 import type { ArchivedAppointmentDto } from "@/server/appointments/dto";
@@ -63,7 +64,7 @@ export const ArchivedPatientsTable = ({
         <TableRow key={patient.id}>
           <TableCell>{patient.patientCode}</TableCell>
           <TableCell>
-            {patient.firstName} {patient.lastName}
+            {formatPatientName(patient)}
           </TableCell>
           <TableCell>{patient.dateOfBirth}</TableCell>
           <TableCell>{patient.patientType}</TableCell>

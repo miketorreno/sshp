@@ -10,7 +10,9 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { fieldErrorReader } from "@/lib/action-result";
 import { toDateTimeLocalValue } from "@/lib/clinic-time";
+import { formatPatientName } from "@/lib/patient-name";
 import { useRouter } from "next/navigation";
 import { use, useActionState } from "react";
 import { Input } from "@/components/ui/input";
@@ -60,10 +62,7 @@ const EditAppointmentPage = ({
     );
   }
 
-  const fieldError = (field: string) =>
-    result && !result.ok && result.error.fieldErrors?.[field]
-      ? result.error.fieldErrors[field][0]
-      : null;
+  const fieldError = fieldErrorReader(result);
 
   return (
     <div className="flex flex-col gap-4">
@@ -81,7 +80,7 @@ const EditAppointmentPage = ({
                 <Label htmlFor="patient">Patient</Label>
                 <Input
                   id="patient"
-                  value={`${appointment.patient.firstName} ${appointment.patient.middleName} ${appointment.patient.lastName}`}
+                  value={formatPatientName(appointment.patient)}
                   disabled
                 />
               </div>

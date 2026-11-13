@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAppointmentList } from "@/client/appointments/queries";
 import { useClinicTimeZone } from "@/components/clinic-time-zone-provider";
+import { formatPatientName } from "@/lib/patient-name";
 
 /**
  * The calendar is a read surface: it shows the appointments inside the days it
@@ -46,7 +47,7 @@ const AppointmentCalendar = () => {
 
   const calendarEvents = (appointments ?? []).map((appointment) => ({
     id: appointment.id,
-    title: `${appointment.patient.firstName} ${appointment.patient.middleName} ${appointment.patient.lastName}`,
+    title: formatPatientName(appointment.patient),
     start: appointment.startDateTime,
     end: appointment.endDateTime,
   }));

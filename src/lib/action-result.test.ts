@@ -5,6 +5,7 @@ import {
   FAILURE_MESSAGES,
   actionFailure,
   actionSuccess,
+  fieldErrorReader,
   fieldErrorsFrom,
   knownFailure,
   parseSubmission,
@@ -101,5 +102,43 @@ describe("action results", () => {
         fieldErrors: { email: ["Enter an email"] },
       },
     });
+  });
+});
+
+describe("reading a field error from a form result", () => {
+  it("says nothing before the form has been submitted", () => {
+    expect(fieldErrorReader(null)("email")).toBeNull();
+  });
+
+  it("says nothing when the submission succeeded", () => {
+    const reader = fieldErrorReader(actionSuccess({ id: "patient-1" }));
+
+    expect(reader("email")).toBeNull();
+  });
+
+  it("reads the first message a field was rejected with", () => {
+    const result = actionFailure(FAILURE_CODES.INVALID_INPUT, {
+      fieldErrors: {
+        email: ["Enter a valid email address", "Use your work email"],
+      },
+    });
+
+    expect(fieldErrorReader(result)("email")).toBe(
+      "Enter a valid email address",
+    );
+  });
+
+  it("says nothing for a field the failure does not name", () => {
+    const result = actionFailure(FAILURE_CODES.INVALID_INPUT, {
+      fieldErrors: { email: ["Enter a valid email address"] },
+    });
+
+    expect(fieldErrorReader(result)("age")).toBeNull();
+  });
+
+  it("says nothing when a failure carries no field errors", () => {
+    const reader = fieldErrorReader(actionFailure(FAILURE_CODES.NOT_FOUND));
+
+    expect(reader("email")).toBeNull();
   });
 });

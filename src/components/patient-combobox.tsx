@@ -1,6 +1,7 @@
 "use client";
 import { Check, ChevronsUpDown, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatPatientName } from "@/lib/patient-name";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -129,8 +130,7 @@ export function PatientCombobox({
                     />
                     <div className="flex flex-col">
                       <span className="font-medium">
-                        {patient.firstName} {patient.middleName}{" "}
-                        {patient.lastName}
+                        {formatPatientName(patient)}
                       </span>
                       <span className="text-xs text-muted-foreground">
                         {patient.email}

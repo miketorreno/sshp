@@ -19,6 +19,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { useRouter } from "next/navigation";
 import { calculateAge, formatClinicTime, toDateInputValue } from "@/lib/clinic-time";
+import { formatPatientName } from "@/lib/patient-name";
 import Link from "next/link";
 import { useVisitList } from "@/client/visits/queries";
 import { usePermissions } from "@/components/permissions-provider";
@@ -106,9 +107,7 @@ const OutpatientsPage = () => {
                 {visits?.map((outpatient) => (
                   <TableRow key={outpatient.id}>
                     <TableCell>
-                      {outpatient.patient.firstName}{" "}
-                      {outpatient.patient.middleName}{" "}
-                      {outpatient.patient.lastName}
+                      {formatPatientName(outpatient.patient)}
                     </TableCell>
                     <TableCell>
                       {calculateAge(outpatient.patient.dateOfBirth, zone)}

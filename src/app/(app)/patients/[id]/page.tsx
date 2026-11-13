@@ -1,5 +1,6 @@
 "use client";
 import { useClinicTimeZone } from "@/components/clinic-time-zone-provider";
+import { formatPatientName } from "@/lib/patient-name";
 import { Button } from "@/components/ui/button";
 import {
   Card,
@@ -114,7 +115,7 @@ const PatientPage = ({ params }: { params: Promise<{ id: string }> }) => {
                   className="rounded-full"
                 />
                 <h3 className="text-2xl font-semibold tracking-tight mt-8 mb-4">
-                  {patient.firstName} {patient.middleName} {patient.lastName}
+                  {formatPatientName(patient)}
                 </h3>
                 {can(PERMISSIONS.PATIENTS_WRITE) && (
                   <Link href={`/patients/${patient.id}/edit`}>
