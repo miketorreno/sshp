@@ -13,7 +13,7 @@
  * both from one module, and the boundary should not be two imports wide.
  */
 
-import { Role } from "@/generated/prisma";
+import { Role } from "@/generated/prisma/client";
 import { actionSuccess, type ActionResult } from "@/lib/action-result";
 import {
   ForbiddenError,

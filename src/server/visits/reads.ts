@@ -116,7 +116,7 @@ export async function listVisits(
     // A patient's history reads backwards from the latest visit, while the
     // clinic's day list reads forwards from the first appointment.
     orderBy: query.patientId
-      ? { startDateTime: "desc", id: "desc" }
+      ? [{ startDateTime: "desc" }, { id: "desc" }]
       : { startDateTime: "asc" },
     take: clamp(query.limit),
   });

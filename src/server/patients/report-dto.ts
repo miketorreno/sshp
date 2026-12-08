@@ -1,4 +1,4 @@
-import type { PatientType } from "@/generated/prisma";
+import type { PatientType } from "@/generated/prisma/client";
 import type {
   PatientAgeBandKey,
   PatientReportPeriod,

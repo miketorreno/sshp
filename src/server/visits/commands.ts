@@ -8,7 +8,7 @@ import {
 } from "@/lib/action-result";
 import { appendArchiveEvent } from "@/server/archive-events/log";
 import { PERMISSIONS, authorize } from "@/server/access";
-import type { VisitType } from "@/generated/prisma";
+import type { VisitType } from "@/generated/prisma/client";
 import {
   VISIT_ALREADY_CHECKED_OUT,
   VISIT_CHECKED_OUT,

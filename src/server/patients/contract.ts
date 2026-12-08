@@ -5,7 +5,7 @@
  */
 
 import { FAILURE_CODES, type ActionFailure } from "@/lib/action-result";
-import type { PatientType } from "@/generated/prisma";
+import type { PatientType } from "@/generated/prisma/client";
 
 export type PatientListQuery = {
   page?: number;

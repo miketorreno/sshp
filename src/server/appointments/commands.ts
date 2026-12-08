@@ -8,7 +8,7 @@ import {
 } from "@/lib/action-result";
 import { appendArchiveEvent } from "@/server/archive-events/log";
 import { PERMISSIONS, authorize } from "@/server/access";
-import type { AppointmentType, AppointmentStatus, VisitType } from "@/generated/prisma";
+import type { AppointmentType, AppointmentStatus, VisitType } from "@/generated/prisma/client";
 import {
   APPOINTMENT_ALREADY_CHECKED_IN,
   APPOINTMENT_NOT_FOUND,

@@ -15,7 +15,10 @@ describe("what an archived record is", () => {
   });
 
   it("orders them most recently archived first, with the id settling a tie", () => {
-    expect(MOST_RECENTLY_ARCHIVED).toEqual({ deletedAt: "desc", id: "desc" });
+    expect(MOST_RECENTLY_ARCHIVED).toEqual([
+      { deletedAt: "desc" },
+      { id: "desc" },
+    ]);
   });
 });
 

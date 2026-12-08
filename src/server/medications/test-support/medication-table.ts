@@ -8,6 +8,11 @@
  * `orderBy`, and `select`.
  */
 
+import {
+  leastSignificantFirst,
+  type OrderBy,
+} from "@/server/test-support/order-by";
+
 type Row = Record<string, unknown>;
 type Condition = Record<string, unknown> | null | undefined;
 
@@ -16,7 +21,7 @@ export type MedicationTable = {
     medication: {
       findMany: (args?: {
         where?: Condition;
-        orderBy?: Record<string, "asc" | "desc">;
+        orderBy?: OrderBy;
         select?: Record<string, boolean>;
       }) => Promise<Row[]>;
     };
@@ -34,7 +39,7 @@ export function createMedicationTable(seed: Row[] = []): MedicationTable {
         findMany: async ({ where, orderBy, select } = {}) => {
           const found = medications.filter((row) => matches(row, where));
 
-          for (const [field, direction] of Object.entries(orderBy ?? {})) {
+          for (const [field, direction] of leastSignificantFirst(orderBy)) {
             found.sort((left, right) =>
               compare(String(left[field] ?? ""), String(right[field] ?? ""), direction),
             );

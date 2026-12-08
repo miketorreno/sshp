@@ -1,4 +1,5 @@
-import { PrismaClient } from "../generated/prisma";
+import { PrismaPg } from "@prisma/adapter-pg";
+import { PrismaClient } from "@/generated/prisma/client";
 import { requireRuntimeEnv } from "@/lib/runtime-env";
 
 /**
@@ -17,7 +18,8 @@ export function getPrisma(): PrismaClient {
 }
 
 function connect(): PrismaClient {
-  requireRuntimeEnv("DATABASE_URL");
+  const connectionString = requireRuntimeEnv("DATABASE_URL");
+  const adapter = new PrismaPg({ connectionString });
 
-  return new PrismaClient();
+  return new PrismaClient({ adapter });
 }

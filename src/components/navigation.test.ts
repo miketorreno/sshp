@@ -1,7 +1,7 @@
 import { access } from "node:fs/promises";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { Role } from "@/generated/prisma";
+import { Role } from "@/generated/prisma/client";
 import { PERMISSIONS, permissionsOf } from "@/server/access";
 import { destinations, navigationFor, titlesUnder } from "@/components/navigation";
 

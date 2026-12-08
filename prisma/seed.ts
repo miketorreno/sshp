@@ -1,8 +1,16 @@
 import { randomBytes, scrypt } from "node:crypto";
 import { faker } from "@faker-js/faker";
+import { PrismaPg } from "@prisma/adapter-pg";
 import { Gender, PrismaClient, Role } from "../src/generated/prisma/client";
 
-const prisma = new PrismaClient();
+const connectionString = process.env.DATABASE_URL;
+
+if (!connectionString) {
+  throw new Error("DATABASE_URL must be set to seed the database.");
+}
+
+const adapter = new PrismaPg({ connectionString });
+const prisma = new PrismaClient({ adapter });
 
 function hashPassword(password: string) {
   return new Promise<string>((resolve, reject) => {

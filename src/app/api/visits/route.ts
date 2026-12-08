@@ -1,6 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { toFailureResponse, toIntegerParam } from "@/lib/http";
-import type { VisitType } from "@/generated/prisma";
+import type { VisitType } from "@/generated/prisma/client";
 import { VISIT_TYPES, type VisitListQuery } from "@/server/visits/contract";
 import { listVisits } from "@/server/visits/reads";
 

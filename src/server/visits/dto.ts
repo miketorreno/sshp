@@ -25,7 +25,7 @@ import type {
   Vitals,
   Visit,
   VisitType,
-} from "@/generated/prisma";
+} from "@/generated/prisma/client";
 
 /** The patient data the visit views render, including the birth date an age is derived from. */
 export type VisitPatientDto = {

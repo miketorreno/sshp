@@ -11,7 +11,7 @@
  * ones the data already means, made visible rather than invented.
  */
 
-import type { Vitals } from "@/generated/prisma";
+import type { Vitals } from "@/generated/prisma/client";
 
 export type VitalsMeasurement = {
   /**

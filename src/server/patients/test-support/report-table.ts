@@ -1,4 +1,4 @@
-import type { Patient } from "@/generated/prisma";
+import type { Patient } from "@/generated/prisma/client";
 import { createPatientTable, type PatientTable } from "./patient-table";
 
 /**
