@@ -18,7 +18,7 @@ import type {
   Patient,
   Role,
   User,
-} from "@/generated/prisma";
+} from "@/generated/prisma/client";
 
 /** An appointment as it reaches a read, with the relations the views render. */
 export type AppointmentWithRelations = Appointment & {

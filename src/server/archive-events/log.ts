@@ -3,7 +3,7 @@
  * delete a logged event, so the only thing a command can do here is append.
  */
 
-import type { ArchiveRestoreEvent, Prisma } from "@/generated/prisma";
+import type { ArchiveRestoreEvent, Prisma } from "@/generated/prisma/client";
 
 /** The record types the log can name, as the domain names them. */
 export type ArchivableRecordType = ArchiveRestoreEvent["recordType"];

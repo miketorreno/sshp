@@ -8,6 +8,11 @@
  * installs, so a test cannot pass on a log the database would reject.
  */
 
+import {
+  leastSignificantFirst,
+  type OrderBy,
+} from "@/server/test-support/order-by";
+
 export type EventRow = Record<string, unknown>;
 
 /**
@@ -16,7 +21,7 @@ export type EventRow = Record<string, unknown>;
  */
 type Args = {
   where?: Record<string, unknown> | null;
-  orderBy?: Record<string, "asc" | "desc">;
+  orderBy?: OrderBy;
   skip?: number;
   take?: number;
 };
@@ -36,7 +41,7 @@ export function makeEventTable(stored: EventRow[]): EventTable {
         .filter((row) => matches(row, where))
         .map((row) => ({ ...row }));
 
-      for (const [field, direction] of Object.entries(orderBy ?? {})) {
+      for (const [field, direction] of leastSignificantFirst(orderBy)) {
         found.sort((left, right) =>
           compare(left[field], right[field], direction),
         );

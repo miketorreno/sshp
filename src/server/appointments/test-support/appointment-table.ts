@@ -1,5 +1,9 @@
-import type { Appointment, Patient, User, Visit } from "@/generated/prisma";
+import type { Appointment, Patient, User, Visit } from "@/generated/prisma/client";
 import { makeEventTable } from "@/server/archive-events/test-support/event-table";
+import {
+  leastSignificantFirst,
+  type OrderBy,
+} from "@/server/test-support/order-by";
 
 /**
  * An in-memory stand-in for the appointment and visit tables. Tests seed
@@ -24,7 +28,7 @@ type Relation = { select?: Record<string, boolean> } | boolean;
 type Table = {
   findMany: (args?: {
     where?: Condition;
-    orderBy?: Record<string, "asc" | "desc">;
+    orderBy?: OrderBy;
     skip?: number;
     take?: number;
     include?: Record<string, Relation>;
@@ -102,10 +106,7 @@ export function createAppointmentTable(
           matches(withRelations(row, relations), where),
         );
 
-        // Applied from the least significant key, because each `sort` is stable:
-        // the first key named has to be the one that decides, the way SQL orders
-        // by it.
-        for (const [field, direction] of Object.entries(orderBy ?? {}).reverse()) {
+        for (const [field, direction] of leastSignificantFirst(orderBy)) {
           found.sort((left, right) =>
             compare(left[field], right[field], direction),
           );
@@ -169,10 +170,7 @@ export function createAppointmentTable(
       findMany: async ({ where, orderBy, skip = 0, take } = {}) => {
         const found = visits.filter((row) => matches(row, where));
 
-        // Applied from the least significant key, because each `sort` is stable:
-        // the first key named has to be the one that decides, the way SQL orders
-        // by it.
-        for (const [field, direction] of Object.entries(orderBy ?? {}).reverse()) {
+        for (const [field, direction] of leastSignificantFirst(orderBy)) {
           found.sort((left, right) =>
             compare(left[field], right[field], direction),
           );

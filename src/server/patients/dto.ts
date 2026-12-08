@@ -5,7 +5,7 @@
 
 import type { RestoreBlockedBy } from "@/server/archive/contract";
 import { toArchivedAt } from "@/server/archive/dto";
-import type { Patient } from "@/generated/prisma";
+import type { Patient } from "@/generated/prisma/client";
 
 export type PatientSummaryDto = {
   id: string;

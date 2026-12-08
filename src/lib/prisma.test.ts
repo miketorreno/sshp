@@ -4,7 +4,7 @@ const { PrismaClient } = vi.hoisted(() => ({
   PrismaClient: vi.fn(),
 }));
 
-vi.mock("@/generated/prisma", () => ({ PrismaClient }));
+vi.mock("@/generated/prisma/client", () => ({ PrismaClient }));
 
 import type { MissingRuntimeConfigError } from "@/lib/runtime-env";
 

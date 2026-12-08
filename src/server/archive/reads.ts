@@ -33,10 +33,10 @@ export const ARCHIVED_RECORD = { deletedAt: { not: null } } as const;
  * another, which is why the id — which is never equal across rows — settles every
  * tie.
  */
-export const MOST_RECENTLY_ARCHIVED = {
-  deletedAt: "desc",
-  id: "desc",
-} as const;
+export const MOST_RECENTLY_ARCHIVED = [
+  { deletedAt: "desc" },
+  { id: "desc" },
+] satisfies Record<string, "asc" | "desc">[];
 
 /** The page a read serves, and the window of the table it reads. */
 export type ArchivePageRequest = {

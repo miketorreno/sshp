@@ -48,7 +48,10 @@ const ACTIVE_PATIENT = { deletedAt: null } as const;
  * and silently drop another, which is why the id — which is never equal across
  * rows — settles every tie.
  */
-const NEWEST_FIRST = { createdAt: "desc", id: "desc" } as const;
+const NEWEST_FIRST = [
+  { createdAt: "desc" },
+  { id: "desc" },
+] satisfies Record<string, "asc" | "desc">[];
 
 /**
  * One page of active patients, narrowed by an optional search term.

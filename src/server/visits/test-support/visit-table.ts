@@ -18,6 +18,10 @@ import {
   makeEventTable,
   type EventTable,
 } from "@/server/archive-events/test-support/event-table";
+import {
+  leastSignificantFirst,
+  type OrderBy,
+} from "@/server/test-support/order-by";
 
 type Row = Record<string, unknown>;
 type Condition = Record<string, unknown> | null | undefined;
@@ -25,7 +29,7 @@ type Select = Record<string, boolean> | undefined;
 type Include = Record<string, boolean | RelationQuery> | undefined;
 type RelationQuery = {
   where?: Condition;
-  orderBy?: Record<string, "asc" | "desc">;
+  orderBy?: OrderBy;
   take?: number;
   select?: Select;
   include?: Include;
@@ -33,7 +37,7 @@ type RelationQuery = {
 
 type Args = {
   where?: Condition;
-  orderBy?: Record<string, "asc" | "desc">;
+  orderBy?: OrderBy;
   skip?: number;
   take?: number;
   select?: Select;
@@ -473,13 +477,8 @@ function children(
   return found.slice(0, take);
 }
 
-function sort(
-  rows: Row[],
-  orderBy: Record<string, "asc" | "desc"> | undefined,
-) {
-  // Applied from the least significant key, because each `sort` is stable: the
-  // first key named has to be the one that decides, the way SQL orders by it.
-  for (const [field, direction] of Object.entries(orderBy ?? {}).reverse()) {
+function sort(rows: Row[], orderBy: OrderBy | undefined) {
+  for (const [field, direction] of leastSignificantFirst(orderBy)) {
     rows.sort((left, right) => compare(left[field], right[field], direction));
   }
 }

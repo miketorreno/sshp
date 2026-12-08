@@ -1,8 +1,12 @@
-import type { Patient } from "@/generated/prisma";
+import type { Patient } from "@/generated/prisma/client";
 import {
   makeEventTable,
   type EventTable,
 } from "@/server/archive-events/test-support/event-table";
+import {
+  leastSignificantFirst,
+  type OrderBy,
+} from "@/server/test-support/order-by";
 
 /**
  * An in-memory stand-in for the patient table. Tests seed patients, then observe
@@ -23,7 +27,7 @@ export type PatientTable = {
     patient: {
       findMany: (args: {
         where?: Condition;
-        orderBy?: Record<string, "asc" | "desc">;
+        orderBy?: OrderBy;
         skip?: number;
         take?: number;
         select?: Record<string, boolean>;
@@ -67,13 +71,7 @@ export function createPatientTable(
         findMany: async ({ where, orderBy, skip = 0, take, select }) => {
           const found = rows.filter((row) => matches(row, where));
 
-          // Sorted back to front, so the field `orderBy` declares first is the one
-          // that decides the final order — the way Prisma reads it, and the reason a
-          // tiebreaker like `id` settles rows that share a `createdAt` instead of
-          // being overridden by it.
-          const keys = Object.entries(orderBy ?? {}).reverse();
-
-          for (const [field, direction] of keys) {
+          for (const [field, direction] of leastSignificantFirst(orderBy)) {
             found.sort((left, right) =>
               compare(left[field], right[field], direction)
             );

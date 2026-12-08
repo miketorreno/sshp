@@ -5,7 +5,7 @@
  */
 
 import { FAILURE_CODES, type ActionFailure } from "@/lib/action-result";
-import type { VisitType } from "@/generated/prisma";
+import type { VisitType } from "@/generated/prisma/client";
 
 /**
  * The window a list read covers, as clinic days rather than instants, so a

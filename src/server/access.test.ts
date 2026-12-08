@@ -11,7 +11,7 @@ vi.mock("@/lib/auth", () => ({
 }));
 vi.mock("next/headers", () => ({ headers: () => headers() }));
 
-import { Role } from "@/generated/prisma";
+import { Role } from "@/generated/prisma/client";
 import { FAILURE_CODES, FAILURE_MESSAGES } from "@/lib/action-result";
 import { ForbiddenError, UnauthenticatedError } from "@/lib/session";
 import {

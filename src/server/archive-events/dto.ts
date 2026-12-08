@@ -4,7 +4,7 @@
  * who did it, and the instant it happened.
  */
 
-import type { ArchiveRestoreEvent } from "@/generated/prisma";
+import type { ArchiveRestoreEvent } from "@/generated/prisma/client";
 
 /**
  * Oldest first, because the order events happened in is the whole point of a
@@ -14,7 +14,10 @@ import type { ArchiveRestoreEvent } from "@/generated/prisma";
  * so the id settles it. A cuid opens with its own timestamp and a per-process
  * counter, so ordering by it is chronological for the events this app writes.
  */
-export const CHRONOLOGICAL = { occurredAt: "asc", id: "asc" } as const;
+export const CHRONOLOGICAL = [
+  { occurredAt: "asc" },
+  { id: "asc" },
+] satisfies Record<string, "asc" | "desc">[];
 
 export type ArchiveEventDto = {
   id: string;
