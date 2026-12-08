@@ -15,6 +15,7 @@ vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 import { FAILURE_CODES } from "@/lib/action-result";
 import { withClinicTimeZone } from "@/lib/test-support/clinic-time";
 import {
+  ARCHIVED_PATIENT,
   PATIENT,
   SESSION,
   hoursFromStartOfToday,
@@ -109,7 +110,85 @@ describe("visit reads", () => {
         },
         provider: { id: "user-1", name: "Dr Iris", role: "DOCTOR" },
         createdAt: "2026-01-02T03:04:05.000Z",
+        latestVitals: null,
       });
+    });
+
+    it("carries the latest active reading each visit holds", async () => {
+      seed({
+        vitals: [
+          vitals({
+            id: "vitals-old",
+            recordedAt: new Date("2026-03-02T08:00:00.000Z"),
+            heartRate: 70,
+          }),
+          vitals({
+            id: "vitals-new",
+            recordedAt: new Date("2026-03-02T10:00:00.000Z"),
+            heartRate: 80,
+          }),
+          vitals({
+            id: "vitals-archived",
+            recordedAt: new Date("2026-03-02T11:00:00.000Z"),
+            deletedAt: new Date("2026-02-01T00:00:00.000Z"),
+          }),
+        ],
+      });
+
+      const [read] = await listVisits({ patientId: "patient-1" });
+
+      expect(read.latestVitals).toEqual(
+        expect.objectContaining({
+          id: "vitals-new",
+          heartRate: 80,
+          recordedBy: { id: "user-1", name: "Dr Iris", role: "DOCTOR" },
+        }),
+      );
+    });
+
+    it("reads one patient's visits, newest first, and no one else's", async () => {
+      seed({
+        visits: [
+          visit({
+            id: "visit-older",
+            startDateTime: new Date("2026-03-01T09:00:00.000Z"),
+          }),
+          visit({
+            id: "visit-newer",
+            startDateTime: new Date("2026-03-02T09:00:00.000Z"),
+          }),
+          visit({
+            id: "visit-someone-else",
+            patientId: "patient-3",
+            startDateTime: new Date("2026-03-03T09:00:00.000Z"),
+          }),
+          visit({
+            id: "visit-archived-patient",
+            patientId: ARCHIVED_PATIENT.id,
+            startDateTime: new Date("2026-03-03T09:00:00.000Z"),
+          }),
+        ],
+        patients: [
+          PATIENT,
+          ARCHIVED_PATIENT,
+          {
+            ...PATIENT,
+            id: "patient-3",
+            patientCode: "PAT-003",
+            email: "else@clinic.test",
+          },
+        ],
+      });
+
+      await expect(
+        listVisits({ patientId: "patient-1" }).then((reads) =>
+          reads.map((read) => read.id),
+        ),
+      ).resolves.toEqual(["visit-newer", "visit-older"]);
+
+      await expect(
+        listVisits({ patientId: ARCHIVED_PATIENT.id }),
+      ).resolves.toEqual([]);
     });
 
     it("reads the visits that started on the days the window covers", async () => {

@@ -11,6 +11,7 @@ import {
   InvalidTimeZoneError,
   startOfDay,
   toDateInputValue,
+  toDateOnlyValue,
   toDateTimeLocalValue,
   today,
 } from "@/lib/clinic-time";
@@ -80,6 +81,14 @@ describe("a wall clock submitted by a form", () => {
     const resolved = instantFromWallClock(typed, MANILA);
 
     expect(toDateTimeLocalValue(resolved!, MANILA)).toBe(typed);
+  });
+
+  it("keeps the wall clock a datetime-local input is already holding", () => {
+    // A controlled field hands its own value back on the next render. Reading it
+    // with `Date` would resolve it in the browser's zone, not the clinic's.
+    expect(toDateTimeLocalValue("2026-03-02T09:00", NEW_YORK)).toBe(
+      "2026-03-02T09:00",
+    );
   });
 
   it("accepts seconds and a space, because a form may send either", () => {
@@ -178,6 +187,34 @@ describe("a clinic day", () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+describe("a date-only field", () => {
+  it("keeps the day a clinician typed instead of reading it as an instant", () => {
+    // `new Date("2001-06-15")` is UTC midnight, so a zone west of UTC renders it
+    // as the day before. A date field holding what was typed must not do that.
+    expect(toDateInputValue("2001-06-15", NEW_YORK)).toBe("2001-06-14");
+    expect(toDateOnlyValue("2001-06-15", NEW_YORK)).toBe("2001-06-15");
+  });
+
+  it("renders an instant as the clinic day it falls on", () => {
+    const instant = new Date("2026-03-02T17:30:00.000Z");
+
+    expect(toDateOnlyValue(instant, MANILA)).toBe("2026-03-03");
+    expect(toDateOnlyValue(instant, UTC)).toBe("2026-03-02");
+  });
+
+  it("round-trips a stored day through the day the clinic meant", () => {
+    const stored = instantFromWallClock("2001-06-15", NEW_YORK)!;
+
+    expect(toDateOnlyValue(stored, NEW_YORK)).toBe("2001-06-15");
+  });
+
+  it("is blank for a blank", () => {
+    expect(toDateOnlyValue("", UTC)).toBe("");
+    expect(toDateOnlyValue(null, UTC)).toBe("");
+    expect(toDateOnlyValue(undefined, UTC)).toBe("");
   });
 });
 

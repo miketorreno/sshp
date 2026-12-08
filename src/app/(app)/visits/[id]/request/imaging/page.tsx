@@ -3,7 +3,9 @@ import { useClinicTimeZone } from "@/components/clinic-time-zone-provider";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
+import { fieldErrorReader } from "@/lib/action-result";
 import { formatClinicDateTime } from "@/lib/clinic-time";
+import { formatPatientName } from "@/lib/patient-name";
 import { useRouter } from "next/navigation";
 import { use, useActionState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -64,10 +66,7 @@ const AddImagingRequest = ({ params }: { params: Promise<{ id: string }> }) => {
     );
   }
 
-  const fieldError = (field: string) =>
-    result && !result.ok && result.error.fieldErrors?.[field]
-      ? result.error.fieldErrors[field][0]
-      : null;
+  const fieldError = fieldErrorReader(result);
 
   return (
     <div className="flex flex-col gap-4">
@@ -85,7 +84,7 @@ const AddImagingRequest = ({ params }: { params: Promise<{ id: string }> }) => {
                 <Label htmlFor="patient">Patient</Label>
                 <Input
                   id="patient"
-                  value={`${visit.patient.firstName} ${visit.patient.middleName} ${visit.patient.lastName}`}
+                  value={formatPatientName(visit.patient)}
                   disabled
                 />
               </div>

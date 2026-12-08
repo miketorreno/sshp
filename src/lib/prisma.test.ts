@@ -1,12 +1,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-const { PrismaClient, withAccelerate } = vi.hoisted(() => ({
+const { PrismaClient } = vi.hoisted(() => ({
   PrismaClient: vi.fn(),
-  withAccelerate: vi.fn(),
 }));
 
 vi.mock("@/generated/prisma", () => ({ PrismaClient }));
-vi.mock("@prisma/extension-accelerate", () => ({ withAccelerate }));
 
 import type { MissingRuntimeConfigError } from "@/lib/runtime-env";
 
@@ -21,16 +19,12 @@ import type { MissingRuntimeConfigError } from "@/lib/runtime-env";
  * import that already happened.
  */
 
-const extended = { extended: true };
+const fakePrismaClient = { client: true };
 
 beforeEach(() => {
   vi.resetModules();
   PrismaClient.mockReset();
-  withAccelerate.mockReset();
-  PrismaClient.mockImplementation(() => ({
-    $extends: () => extended,
-  }));
-  withAccelerate.mockReturnValue("accelerate");
+  PrismaClient.mockImplementation(() => fakePrismaClient);
   process.env.DATABASE_URL = "postgresql://clinic/db";
 });
 
@@ -44,19 +38,17 @@ describe("database seam", () => {
     await import("@/lib/prisma");
 
     expect(PrismaClient).not.toHaveBeenCalled();
-    expect(withAccelerate).not.toHaveBeenCalled();
   });
 
-  it("builds one accelerated client, and hands the same one back every time", async () => {
+  it("builds one client, and hands the same one back every time", async () => {
     const { getPrisma } = await import("@/lib/prisma");
 
     const first = getPrisma();
     const second = getPrisma();
 
-    expect(first).toBe(extended);
+    expect(first).toBe(fakePrismaClient);
     expect(second).toBe(first);
     expect(PrismaClient).toHaveBeenCalledTimes(1);
-    expect(withAccelerate).toHaveBeenCalledTimes(1);
   });
 
   it("requires the database url before it connects, and names it", async () => {

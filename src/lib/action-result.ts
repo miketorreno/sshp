@@ -104,6 +104,24 @@ export function fieldErrorsFrom(error: ZodError): Record<string, string[]> {
 }
 
 /**
+ * Reads one field's first error out of a form result.
+ *
+ * The reader beside `fieldErrorsFrom`: a form hands its submission result in and
+ * asks by field name, rather than every page reaching into the failure shape the
+ * same way. A missing field, a successful result, and no submission yet all read
+ * as no error, so a form does not have to guard each lookup.
+ */
+export function fieldErrorReader(
+  result: ActionResult<unknown> | null,
+): (field: string) => string | null {
+  if (!result || result.ok) return () => null;
+
+  const fieldErrors = result.error.fieldErrors;
+
+  return (field) => fieldErrors?.[field]?.[0] ?? null;
+}
+
+/**
  * Parses a form submission, or returns the failure the form should show: the
  * invalid-input result carrying one message per field the schema rejected.
  */

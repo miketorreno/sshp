@@ -21,6 +21,7 @@ function toListQuery(params: URLSearchParams): VisitListQuery {
     from: params.get("from") ?? undefined,
     to: params.get("to") ?? undefined,
     ...(isVisitType(visitType) ? { visitType } : {}),
+    patientId: params.get("patientId") ?? undefined,
     limit: toIntegerParam(params, "limit"),
   };
 }

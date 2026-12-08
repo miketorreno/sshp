@@ -3,7 +3,9 @@ import { useClinicTimeZone } from "@/components/clinic-time-zone-provider";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent } from "@/components/ui/card";
+import { fieldErrorReader } from "@/lib/action-result";
 import { formatClinicDateTime, toDateTimeLocalValue } from "@/lib/clinic-time";
+import { formatPatientName } from "@/lib/patient-name";
 import { useRouter } from "next/navigation";
 import { use, useActionState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
@@ -29,7 +31,7 @@ const MeasurementInput = ({
   error,
 }: {
   measurement: VitalsMeasurement;
-  error?: string;
+  error?: string | null;
 }) => (
   <div className="grid gap-3">
     <Label htmlFor={measurement.field}>{measurement.label}</Label>
@@ -55,7 +57,7 @@ const MeasurementRow = ({
 }: {
   measurements: readonly VitalsMeasurement[];
   columns: string;
-  errorFor: (field: string) => string | undefined;
+  errorFor: (field: string) => string | null;
 }) => (
   <div className={`grid gap-10 ${columns}`}>
     {measurements.map((measurement) => (
@@ -115,10 +117,7 @@ const AddVitalsPage = ({ params }: { params: Promise<{ id: string }> }) => {
     );
   }
 
-  const fieldError = (field: string) =>
-    result && !result.ok && result.error.fieldErrors?.[field]
-      ? result.error.fieldErrors[field][0]
-      : undefined;
+  const fieldError = fieldErrorReader(result);
 
   return (
     <div className="flex flex-col gap-4">
@@ -136,7 +135,7 @@ const AddVitalsPage = ({ params }: { params: Promise<{ id: string }> }) => {
                 <Label htmlFor="patient">Patient</Label>
                 <Input
                   id="patient"
-                  value={`${visit.patient.firstName} ${visit.patient.middleName} ${visit.patient.lastName}`}
+                  value={formatPatientName(visit.patient)}
                   disabled
                 />
               </div>

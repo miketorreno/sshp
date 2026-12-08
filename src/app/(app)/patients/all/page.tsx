@@ -5,6 +5,7 @@ import { Loader2, MoreHorizontal, Search } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState, useTransition } from "react";
 import { toast } from "sonner";
+import { formatPatientName } from "@/lib/patient-name";
 import { archivePatient } from "@/app/actions/patient-actions";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -185,8 +186,7 @@ const AllPatientsPage = () => {
                   rows.map((patient) => (
                     <TableRow key={patient.id}>
                       <TableCell>
-                        {patient.firstName} {patient.middleName}{" "}
-                        {patient.lastName}
+                        {formatPatientName(patient)}
                       </TableCell>
                       <TableCell>{patient.email}</TableCell>
                       <TableCell>{calculateAge(patient.dateOfBirth, zone)}</TableCell>

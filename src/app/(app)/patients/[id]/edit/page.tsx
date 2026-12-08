@@ -12,12 +12,12 @@ import {
   SelectValue,
 } from "@/components/ui/select";
 import { useRouter } from "next/navigation";
-import { use, useActionState, useEffect, useState } from "react";
+import { use, useActionState } from "react";
 import { Textarea } from "@/components/ui/textarea";
-import { toDateInputValue } from "@/lib/clinic-time";
+import { toDateOnlyValue } from "@/lib/clinic-time";
 import { updatePatient } from "@/app/actions/patient-actions";
 import { usePatientDetail } from "@/client/patients/queries";
-import type { PatientDetailDto } from "@/server/patients/dto";
+import { useSyncedDraft } from "@/hooks/use-synced-draft";
 
 
 type PatientActionState = Awaited<ReturnType<typeof updatePatient>> | null;
@@ -29,9 +29,11 @@ const EditPatientPage = ({ params }: { params: Promise<{ id: string }> }) => {
 
   const router = useRouter();
   const { id } = use(params);
-  const [formData, setFormData] = useState<PatientDetailDto | null>(null);
 
   const { isPending, isError, data } = usePatientDetail(id);
+  // A background refetch of the patient does not disturb an edit in progress; a
+  // committed change to the patient replaces it. See `useSyncedDraft`.
+  const { draft: formData, setDraft } = useSyncedDraft(data);
   const [result, submit, isSubmitting] = useActionState(
     async (
       _previous: PatientActionState,
@@ -40,27 +42,15 @@ const EditPatientPage = ({ params }: { params: Promise<{ id: string }> }) => {
     null
   );
 
-  useEffect(() => {
-    if (data) {
-      setFormData(data);
-    }
-  }, [data]);
-
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>
   ) => {
     const { name, value } = e.target;
-    setFormData((prev) => ({
-      ...prev!,
-      [name]: value,
-    }));
+    setDraft((prev) => (prev ? { ...prev, [name]: value } : prev));
   };
 
   const handleSelectChange = (name: string, value: string) => {
-    setFormData((prev) => ({
-      ...prev!,
-      [name]: value,
-    }));
+    setDraft((prev) => (prev ? { ...prev, [name]: value } : prev));
   };
 
   if (isPending || !formData) {
@@ -138,7 +128,7 @@ const EditPatientPage = ({ params }: { params: Promise<{ id: string }> }) => {
                   name="dateOfBirth"
                   type="date"
                   required
-                  value={toDateInputValue(formData.dateOfBirth, zone)}
+                  value={toDateOnlyValue(formData.dateOfBirth, zone)}
                   onChange={handleChange}
                 />
               </div>
@@ -163,7 +153,9 @@ const EditPatientPage = ({ params }: { params: Promise<{ id: string }> }) => {
                 </Select>
               </div>
               <div className="grid gap-3">
-                <Label htmlFor="bloodGroup">Blood Type</Label>
+                <Label htmlFor="bloodGroup">
+                  Blood Type<span className="text-red-500">*</span>
+                </Label>
                 <Select
                   name="bloodGroup"
                   required
@@ -212,9 +204,7 @@ const EditPatientPage = ({ params }: { params: Promise<{ id: string }> }) => {
 
             <div className="grid md:grid-cols-2 gap-10">
               <div className="grid gap-3">
-                <Label htmlFor="phone">
-                  Phone<span className="text-red-500">*</span>
-                </Label>
+                <Label htmlFor="phone">Phone</Label>
                 <Input
                   id="phone"
                   name="phone"
@@ -231,6 +221,7 @@ const EditPatientPage = ({ params }: { params: Promise<{ id: string }> }) => {
                   id="email"
                   name="email"
                   type="email"
+                  required
                   value={formData.email ?? ""}
                   onChange={handleChange}
                 />
@@ -290,7 +281,7 @@ const EditPatientPage = ({ params }: { params: Promise<{ id: string }> }) => {
                   id="referredDate"
                   name="referredDate"
                   type="date"
-                  value={toDateInputValue(formData.referredDate, zone)}
+                  value={toDateOnlyValue(formData.referredDate, zone)}
                   onChange={handleChange}
                 />
               </div>

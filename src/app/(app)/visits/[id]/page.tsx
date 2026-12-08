@@ -18,6 +18,7 @@ import {
 } from "@/components/ui/dropdown-menu";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { formatClinicDateTime } from "@/lib/clinic-time";
+import { formatPatientName } from "@/lib/patient-name";
 import { LogOut, MoreHorizontal, Plus } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -34,6 +35,12 @@ import {
 } from "@/app/actions/order-actions";
 import { invalidateVisitWrites, useVisitDetail } from "@/client/visits/queries";
 import { usePermissions } from "@/components/permissions-provider";
+import {
+  ORDER_KIND_LABELS,
+  OrderRow,
+  type OrderRowKind,
+  type OrderRowData,
+} from "@/components/orders/order-row";
 import { PERMISSIONS } from "@/server/permissions";
 import type { VisitDetailDto } from "@/server/visits/dto";
 import {
@@ -41,14 +48,41 @@ import {
   VITALS_MEASUREMENTS,
 } from "@/server/visits/vitals-measurements";
 
-/** The kinds of order a visit holds, and the name each is reported under. */
-const ORDER_KINDS = {
-  lab: { archive: archiveLabOrder, label: "Lab" },
-  imaging: { archive: archiveImagingOrder, label: "Imaging" },
-  medication: { archive: archiveMedicationOrder, label: "Medication" },
+/** The three order tables, and the command that archives a row in each. */
+const ORDER_ARCHIVES = {
+  lab: archiveLabOrder,
+  imaging: archiveImagingOrder,
+  medication: archiveMedicationOrder,
 } as const;
 
-type OrderKind = keyof typeof ORDER_KINDS;
+/**
+ * The columns the order table draws, taken from one order read.
+ *
+ * The three reads name what was ordered in their own field, so each caller says
+ * the name it has; the rest of the row is the same shape whichever table it came
+ * from. A medication order has no result, which is the one column it leaves empty.
+ */
+const orderRow = (
+  order: {
+    id: string;
+    orderedAt: string;
+    completedAt: string | null;
+    orderStatus: string;
+    notes: string | null;
+    orderedBy: { name: string } | null;
+  },
+  orderName: string | null,
+  result: string | null = null,
+): OrderRowData => ({
+  id: order.id,
+  orderedAt: order.orderedAt,
+  completedAt: order.completedAt,
+  orderStatus: order.orderStatus,
+  orderName,
+  result,
+  notes: order.notes,
+  orderedBy: order.orderedBy,
+});
 
 /**
  * A section of the visit that is drawn but cannot be written yet: notes,
@@ -126,11 +160,11 @@ const VisitPage = ({ params }: { params: Promise<{ id: string }> }) => {
 
   // "Archive" on an order means the order leaves this visit's clinical reads, so
   // it reports the archive and the visit is re-read rather than reloaded.
-  const archiveOrder = (visitId: string, kind: OrderKind, orderId: string) => {
+  const archiveOrder = (visitId: string, kind: OrderRowKind, orderId: string) => {
     if (!confirm("Are you sure you want to archive this order?")) return;
 
     startArchivingOrder(async () => {
-      const result = await ORDER_KINDS[kind].archive(visitId, orderId);
+      const result = await ORDER_ARCHIVES[kind](visitId, orderId);
 
       if (!result.ok) {
         toast.error(result.error.message);
@@ -138,7 +172,7 @@ const VisitPage = ({ params }: { params: Promise<{ id: string }> }) => {
       }
 
       await invalidateVisitWrites(queryClient, visitId);
-      toast.success(`${ORDER_KINDS[kind].label} order archived`);
+      toast.success(`${ORDER_KIND_LABELS[kind]} order archived`);
     });
   };
 
@@ -189,8 +223,7 @@ const VisitPage = ({ params }: { params: Promise<{ id: string }> }) => {
                     {/* <span className="text-muted-foreground">Name</span> */}
                     <Link href={`/patients/${visit.patient.id}`}>
                       <h4 className="text-xl font-semibold">
-                        {visit.patient.firstName} {visit.patient.middleName}{" "}
-                        {visit.patient.lastName}
+                        {formatPatientName(visit.patient)}
                       </h4>
                     </Link>
                   </div>
@@ -314,169 +347,49 @@ const VisitPage = ({ params }: { params: Promise<{ id: string }> }) => {
                       </TableRow>
                     </TableHeader>
                     <TableBody>
-                      {visit.labOrders &&
-                        visit.labOrders.map((labOrder) => (
-                          <TableRow key={labOrder.id}>
-                            <TableCell>
-                              {formatClinicDateTime(labOrder.orderedAt, zone)}
-                            </TableCell>
-                            <TableCell>{labOrder.labType}</TableCell>
-                            <TableCell>Lab</TableCell>
-                            <TableCell>{labOrder.orderStatus}</TableCell>
-                            <TableCell>
-                              {labOrder.completedAt &&
-                                formatClinicDateTime(labOrder.completedAt, zone)}
-                            </TableCell>
-                            <TableCell>{labOrder.result}</TableCell>
-                            <TableCell>{labOrder.notes}</TableCell>
-                            <TableCell>{labOrder.orderedBy?.name}</TableCell>
-                            <TableCell>
-                              {/* The menu's one live item is Archive, which
-                                  only the roles that may archive an order have behind it. */}
-                              {can(PERMISSIONS.ORDERS_ARCHIVE) && (
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger asChild>
-                                    <Button
-                                      variant="ghost"
-                                      className="h-8 w-8 p-0"
-                                    >
-                                      <MoreHorizontal className="h-4 w-4" />
-                                    </Button>
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end">
-                                    <DropdownMenuItem disabled>
-                                      Edit
-                                      <span className="ml-2 text-xs text-muted-foreground">
-                                        lab orders cannot be edited yet
-                                      </span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                      className="text-red-600"
-                                      disabled={isArchivingOrder}
-                                      onClick={() =>
-                                        archiveOrder(visit.id, "lab", labOrder.id)
-                                      }
-                                    >
-                                      Archive
-                                    </DropdownMenuItem>
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      {visit.imagingOrders &&
-                        visit.imagingOrders.map((imagingOrder) => (
-                          <TableRow key={imagingOrder.id}>
-                            <TableCell>
-                              {formatClinicDateTime(imagingOrder.orderedAt, zone)}
-                            </TableCell>
-                            <TableCell>{imagingOrder.imagingType}</TableCell>
-                            <TableCell>Imaging</TableCell>
-                            <TableCell>{imagingOrder.orderStatus}</TableCell>
-                            <TableCell>
-                              {imagingOrder.completedAt &&
-                                formatClinicDateTime(imagingOrder.completedAt, zone)}
-                            </TableCell>
-                            <TableCell>{imagingOrder.result}</TableCell>
-                            <TableCell>{imagingOrder.notes}</TableCell>
-                            <TableCell>
-                              {imagingOrder.orderedBy?.name}
-                            </TableCell>
-                            <TableCell>
-                              {/* The menu's one live item is Archive, which
-                                  only the roles that may archive an order have behind it. */}
-                              {can(PERMISSIONS.ORDERS_ARCHIVE) && (
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger asChild>
-                                    <Button
-                                      variant="ghost"
-                                      className="h-8 w-8 p-0"
-                                    >
-                                      <MoreHorizontal className="h-4 w-4" />
-                                    </Button>
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end">
-                                    <DropdownMenuItem disabled>
-                                      Edit
-                                      <span className="ml-2 text-xs text-muted-foreground">
-                                        imaging orders cannot be edited yet
-                                      </span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                      className="text-red-600"
-                                      disabled={isArchivingOrder}
-                                      onClick={() =>
-                                        archiveOrder(
-                                          visit.id,
-                                          "imaging",
-                                          imagingOrder.id,
-                                        )
-                                      }
-                                    >
-                                      Archive
-                                    </DropdownMenuItem>
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        ))}
-                      {visit.medOrders &&
-                        visit.medOrders.map((medOrder) => (
-                          <TableRow key={medOrder.id}>
-                            <TableCell>
-                              {formatClinicDateTime(medOrder.orderedAt, zone)}
-                            </TableCell>
-                            <TableCell>{medOrder.medication}</TableCell>
-                            <TableCell>Medication</TableCell>
-                            <TableCell>{medOrder.orderStatus}</TableCell>
-                            <TableCell>
-                              {medOrder.completedAt &&
-                                formatClinicDateTime(medOrder.completedAt, zone)}
-                            </TableCell>
-                            <TableCell>{medOrder.orderedBy?.name}</TableCell>
-                            <TableCell>{medOrder.notes}</TableCell>
-                            <TableCell></TableCell>
-                            <TableCell>
-                              {/* The menu's one live item is Archive, which
-                                  only the roles that may archive an order have behind it. */}
-                              {can(PERMISSIONS.ORDERS_ARCHIVE) && (
-                                <DropdownMenu>
-                                  <DropdownMenuTrigger asChild>
-                                    <Button
-                                      variant="ghost"
-                                      className="h-8 w-8 p-0"
-                                    >
-                                      <MoreHorizontal className="h-4 w-4" />
-                                    </Button>
-                                  </DropdownMenuTrigger>
-                                  <DropdownMenuContent align="end">
-                                    <DropdownMenuItem disabled>
-                                      Edit
-                                      <span className="ml-2 text-xs text-muted-foreground">
-                                        medication orders cannot be edited yet
-                                      </span>
-                                    </DropdownMenuItem>
-                                    <DropdownMenuItem
-                                      className="text-red-600"
-                                      disabled={isArchivingOrder}
-                                      onClick={() =>
-                                        archiveOrder(
-                                          visit.id,
-                                          "medication",
-                                          medOrder.id,
-                                        )
-                                      }
-                                    >
-                                      Archive
-                                    </DropdownMenuItem>
-                                  </DropdownMenuContent>
-                                </DropdownMenu>
-                              )}
-                            </TableCell>
-                          </TableRow>
-                        ))}
+                      {visit.labOrders?.map((order) => (
+                        <OrderRow
+                          key={order.id}
+                          kind="lab"
+                          order={orderRow(order, order.labType, order.result)}
+                          zone={zone}
+                          canArchive={can(PERMISSIONS.ORDERS_ARCHIVE)}
+                          archiving={isArchivingOrder}
+                          onArchive={(kind, orderId) =>
+                            archiveOrder(visit.id, kind, orderId)
+                          }
+                        />
+                      ))}
+                      {visit.imagingOrders?.map((order) => (
+                        <OrderRow
+                          key={order.id}
+                          kind="imaging"
+                          order={orderRow(
+                            order,
+                            order.imagingType,
+                            order.result,
+                          )}
+                          zone={zone}
+                          canArchive={can(PERMISSIONS.ORDERS_ARCHIVE)}
+                          archiving={isArchivingOrder}
+                          onArchive={(kind, orderId) =>
+                            archiveOrder(visit.id, kind, orderId)
+                          }
+                        />
+                      ))}
+                      {visit.medOrders?.map((order) => (
+                        <OrderRow
+                          key={order.id}
+                          kind="medication"
+                          order={orderRow(order, order.medication)}
+                          zone={zone}
+                          canArchive={can(PERMISSIONS.ORDERS_ARCHIVE)}
+                          archiving={isArchivingOrder}
+                          onArchive={(kind, orderId) =>
+                            archiveOrder(visit.id, kind, orderId)
+                          }
+                        />
+                      ))}
                     </TableBody>
                   </Table>
                 </TabsContent>

@@ -103,7 +103,9 @@ const AddPatientPage = () => {
               </div>
 
               <div className="grid gap-3">
-                <Label htmlFor="bloodGroup">Blood Type</Label>
+                <Label htmlFor="bloodGroup">
+                  Blood Type<span className="text-red-500">*</span>
+                </Label>
                 <Select name="bloodGroup" required>
                   <SelectTrigger>
                     <SelectValue placeholder="" />
@@ -140,9 +142,7 @@ const AddPatientPage = () => {
 
             <div className="grid md:grid-cols-2 gap-10">
               <div className="grid gap-3">
-                <Label htmlFor="phone">
-                  Phone<span className="text-red-500">*</span>
-                </Label>
+                <Label htmlFor="phone">Phone</Label>
                 <Input id="phone" name="phone" type="tel" placeholder="" />
               </div>
 
@@ -150,7 +150,13 @@ const AddPatientPage = () => {
                 <Label htmlFor="email">
                   Email<span className="text-red-500">*</span>
                 </Label>
-                <Input id="email" name="email" type="email" placeholder="" />
+                <Input
+                  id="email"
+                  name="email"
+                  type="email"
+                  placeholder=""
+                  required
+                />
               </div>
             </div>
 

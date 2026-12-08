@@ -7,19 +7,11 @@
  * because the URL says where a screen lives and the matrix says who may read it —
  * a route prefix is not a capability, and inferring one would let a new page
  * inherit a capability nobody granted.
- *
- * The destinations with no permission beside them have no screen yet, so there is
- * no read to ask for one. When those screens arrive they are annotated with the
- * permission their read asks for, in the same way as every other destination here.
  */
 
 import {
   Archive,
   CalendarDays,
-  Fullscreen,
-  Microscope,
-  Pill,
-  Store,
   User,
   type LucideIcon,
 } from "lucide-react";
@@ -31,14 +23,16 @@ import { PERMISSIONS, type Permission } from "@/server/permissions";
  *
  * `permission` is the whole question for most destinations. `anyOf` is for the
  * ones several capabilities feed — the archive holds a list per domain, so any
- * domain's archive permission is enough to reach it.
+ * domain's archive permission is enough to reach it. Every destination names one
+ * or the other, so there is no way to reach a screen without a capability.
  */
 type Destination = {
   title: string;
   url: string;
-  permission?: Permission;
-  anyOf?: readonly Permission[];
-};
+} & (
+  | { permission: Permission }
+  | { anyOf: readonly Permission[] }
+);
 
 type Group = {
   title: string;
@@ -109,10 +103,6 @@ const NAVIGATION: readonly Group[] = [
         url: "/appointments/calendar",
         permission: PERMISSIONS.APPOINTMENTS_READ,
       },
-      {
-        title: "Report",
-        url: "/appointments/reports",
-      },
     ],
   },
   {
@@ -124,46 +114,6 @@ const NAVIGATION: readonly Group[] = [
     isActive: true,
     items: [
       { title: "Archived Records", url: "/archive", anyOf: ARCHIVE_PERMISSIONS },
-    ],
-  },
-  {
-    title: "Laboratory",
-    icon: Microscope,
-    isActive: true,
-    items: [
-      { title: "Requests", url: "/lab/requests" },
-      { title: "Completed", url: "/lab/completed" },
-    ],
-  },
-  {
-    title: "Medication",
-    icon: Pill,
-    isActive: true,
-    items: [
-      { title: "Requests", url: "/medication/requests" },
-      { title: "Completed", url: "/medication/completed" },
-    ],
-  },
-  {
-    title: "Imaging",
-    icon: Fullscreen,
-    isActive: true,
-    items: [
-      { title: "Requests", url: "/imaging/requests" },
-      { title: "Completed", url: "/imaging/completed" },
-    ],
-  },
-  {
-    title: "Inventory",
-    icon: Store,
-    isActive: true,
-    items: [
-      { title: "Add Item", url: "/inventory/items/add" },
-      { title: "All Items", url: "/inventory/items" },
-      { title: "Add Request", url: "/inventory/requests/add" },
-      { title: "All Requests", url: "/inventory/requests" },
-      { title: "Received", url: "/inventory/received" },
-      { title: "Report", url: "/inventory/reports" },
     ],
   },
 ];
@@ -217,8 +167,7 @@ function mayUse(
   destination: Destination,
   can: (permission: Permission) => boolean,
 ): boolean {
-  if (destination.permission) return can(destination.permission);
-  if (destination.anyOf) return destination.anyOf.some(can);
+  if ("permission" in destination) return can(destination.permission);
 
-  return true;
+  return destination.anyOf.some(can);
 }

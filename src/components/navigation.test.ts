@@ -1,9 +1,13 @@
+import { access } from "node:fs/promises";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { Role } from "@/generated/prisma";
 import { PERMISSIONS, permissionsOf } from "@/server/access";
 import { destinations, navigationFor, titlesUnder } from "@/components/navigation";
 
 const sessionOf = (role: string) => ({ user: { role, isActive: true } });
+
+const PAGES_ROOT = join(process.cwd(), "src/app/(app)");
 
 /** The navigation a role is offered, as the paths it leads to. */
 const pathsFor = (role: string): string[] => {
@@ -17,6 +21,25 @@ const pathsHolding = (permission: string): string[] =>
   destinations(
     navigationFor((asked) => asked === permission),
   );
+
+describe("the navigation's destinations", () => {
+  it("all lead to a screen that exists", async () => {
+    // A destination is a promise that pressing it reaches a screen. The sidebar
+    // draws plain anchors, so a path with no page behind it is a guaranteed 404
+    // for every role, not a hidden feature.
+    const missing: string[] = [];
+
+    for (const url of destinations(navigationFor(() => true))) {
+      try {
+        await access(join(PAGES_ROOT, url, "page.tsx"));
+      } catch {
+        missing.push(url);
+      }
+    }
+
+    expect(missing).toEqual([]);
+  });
+});
 
 describe("the navigation a role is offered", () => {
   it("offers an administrative role every destination", () => {

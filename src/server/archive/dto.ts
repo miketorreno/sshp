@@ -8,6 +8,7 @@
  */
 
 import type { RestoreBlockedBy } from "@/server/archive/contract";
+import { formatPatientName } from "@/lib/patient-name";
 
 export type { RestoreBlockedBy };
 
@@ -74,7 +75,7 @@ type PatientRow = {
 export function toPatientRef(patient: PatientRow): ArchivedPatientRef {
   return {
     id: patient.id,
-    name: `${patient.firstName} ${patient.middleName} ${patient.lastName}`,
+    name: formatPatientName(patient),
   };
 }
 

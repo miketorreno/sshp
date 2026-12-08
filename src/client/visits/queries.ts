@@ -29,8 +29,10 @@ export const visitQueries = {
     }),
 };
 
-export const useVisitList = (query: VisitListQuery = {}) =>
-  useQuery(visitQueries.list(query));
+export const useVisitList = (
+  query: VisitListQuery = {},
+  options: { enabled?: boolean } = {},
+) => useQuery({ ...visitQueries.list(query), enabled: options.enabled });
 
 export const useVisitDetail = (visitId: string) =>
   useQuery(visitQueries.detail(visitId));

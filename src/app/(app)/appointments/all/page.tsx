@@ -1,6 +1,7 @@
 "use client";
 import { useClinicTimeZone } from "@/components/clinic-time-zone-provider";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
+import { formatPatientName } from "@/lib/patient-name";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -153,9 +154,7 @@ const AllAppointmentsPage = () => {
                   appointments?.map((appointment) => (
                     <TableRow key={appointment.id}>
                       <TableCell>
-                        {appointment.patient.firstName}{" "}
-                        {appointment.patient.middleName}{" "}
-                        {appointment.patient.lastName}
+                        {formatPatientName(appointment.patient)}
                       </TableCell>
                       <TableCell>{appointment.appointmentType}</TableCell>
                       <TableCell>{appointment.provider?.name}</TableCell>

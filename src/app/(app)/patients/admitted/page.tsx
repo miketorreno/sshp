@@ -19,6 +19,7 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { calculateAge } from "@/lib/clinic-time";
+import { formatPatientName } from "@/lib/patient-name";
 import { useAdmittedPatients } from "@/client/patients/queries";
 import { usePermissions } from "@/components/permissions-provider";
 import { PERMISSIONS } from "@/server/permissions";
@@ -78,8 +79,7 @@ const AdmittedPatientsPage = () => {
                 {patients.map((patient) => (
                   <TableRow key={patient.id}>
                     <TableCell>
-                      {patient.firstName} {patient.middleName}{" "}
-                      {patient.lastName}
+                      {formatPatientName(patient)}
                     </TableCell>
                     <TableCell>{calculateAge(patient.dateOfBirth, zone)}</TableCell>
                     <TableCell>{patient.gender}</TableCell>

@@ -14,6 +14,7 @@ import {
 } from "@/components/ui/select";
 import { Textarea } from "@/components/ui/textarea";
 import { createAppointment } from "@/app/actions/appointment-actions";
+import { fieldErrorReader } from "@/lib/action-result";
 import { PatientCombobox } from "@/components/patient-combobox";
 import { usePatientDetail } from "@/client/patients/queries";
 import type { PatientSummaryDto } from "@/server/patients/dto";
@@ -34,6 +35,8 @@ const AddAppointmentPage = () => {
     null
   );
 
+  const fieldError = fieldErrorReader(result);
+
   return (
     <div className="flex flex-col gap-4">
       <div className="flex items-center justify-between">
@@ -53,9 +56,9 @@ const AddAppointmentPage = () => {
                     setPatientId(patient?.id ?? "")
                   }
                 />
-                {result?.ok === false && result.error.fieldErrors?.patientId && (
+                {fieldError("patientId") && (
                   <p className="text-sm text-red-600">
-                    {result.error.fieldErrors.patientId[0]}
+                    {fieldError("patientId")}
                   </p>
                 )}
               </div>
@@ -84,12 +87,11 @@ const AddAppointmentPage = () => {
                   type="datetime-local"
                   required
                 />
-                {result?.ok === false &&
-                  result.error.fieldErrors?.endDateTime && (
-                    <p className="text-sm text-red-600">
-                      {result.error.fieldErrors.endDateTime[0]}
-                    </p>
-                  )}
+                {fieldError("endDateTime") && (
+                  <p className="text-sm text-red-600">
+                    {fieldError("endDateTime")}
+                  </p>
+                )}
               </div>
             </div>
 

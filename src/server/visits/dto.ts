@@ -132,6 +132,12 @@ export type VisitSummaryDto = {
   patient: VisitPatientDto;
   provider: VisitProviderDto | null;
   createdAt: string;
+  /**
+   * The most recent active reading taken during the visit, so a patient's
+   * profile can show the latest measurement without reading every visit in
+   * full.
+   */
+  latestVitals: VisitVitalsDto | null;
 };
 
 export type VisitDetailDto = VisitSummaryDto & {
@@ -149,6 +155,7 @@ export type VisitDetailDto = VisitSummaryDto & {
 export type VisitWithRelations = Visit & {
   patient: Patient;
   provider: User | null;
+  vitals?: (Vitals & { recordedBy: User | null })[];
 };
 
 export type VisitDetailWithRelations = VisitWithRelations & {
@@ -176,6 +183,7 @@ export function toVisitSummary(visit: VisitWithRelations): VisitSummaryDto {
     patient: toVisitPatient(visit.patient),
     provider: visit.provider ? toVisitProvider(visit.provider) : null,
     createdAt: visit.createdAt.toISOString(),
+    latestVitals: visit.vitals?.[0] ? toVisitVitals(visit.vitals[0]) : null,
   };
 }
 

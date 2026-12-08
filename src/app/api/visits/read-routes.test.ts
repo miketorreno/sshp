@@ -96,6 +96,15 @@ describe("visit read routes", () => {
       await expect(response.json()).resolves.toEqual([]);
     });
 
+    it("reads only the visits of the patient the caller names", async () => {
+      const response = await visitRoute.GET(
+        listRequest("?patientId=patient-404"),
+      );
+
+      expect(response.status).toBe(200);
+      await expect(response.json()).resolves.toEqual([]);
+    });
+
     it("rejects an unauthenticated read with the stable failure contract", async () => {
       getSession.mockResolvedValue(null);
 

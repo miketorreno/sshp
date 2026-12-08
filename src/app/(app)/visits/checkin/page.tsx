@@ -15,6 +15,7 @@ import { useActionState, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { createVisit } from "@/app/actions/visit-actions";
+import { fieldErrorReader } from "@/lib/action-result";
 import { invalidateVisitWrites } from "@/client/visits/queries";
 import { visitPage } from "@/server/visits/contract";
 import { PatientCombobox } from "@/components/patient-combobox";
@@ -49,10 +50,7 @@ const CheckInPage = () => {
     null,
   );
 
-  const fieldError = (field: string) =>
-    result && !result.ok && result.error.fieldErrors?.[field]
-      ? result.error.fieldErrors[field][0]
-      : null;
+  const fieldError = fieldErrorReader(result);
 
   return (
     <div className="flex flex-col gap-4">

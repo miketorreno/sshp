@@ -1,6 +1,7 @@
 "use client";
 import { Check, ChevronsUpDown, Loader2 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { formatPatientName } from "@/lib/patient-name";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import {
@@ -75,7 +76,6 @@ export function PatientCombobox({
             role="combobox"
             aria-expanded={open}
             className="w-[250px] justify-between"
-            onClick={() => selectedPatient && onSelectChange(selectedPatient)}
           >
             {selectedPatient ? selectedPatient.email : "Select a patient..."}
             <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
@@ -130,8 +130,7 @@ export function PatientCombobox({
                     />
                     <div className="flex flex-col">
                       <span className="font-medium">
-                        {patient.firstName} {patient.middleName}{" "}
-                        {patient.lastName}
+                        {formatPatientName(patient)}
                       </span>
                       <span className="text-xs text-muted-foreground">
                         {patient.email}

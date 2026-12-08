@@ -44,18 +44,28 @@ const ACTIVE_VISIT = {
 
 const ACTIVE = { deletedAt: null } as const;
 
+const VITALS_RELATION = {
+  where: ACTIVE,
+  orderBy: { recordedAt: "desc" },
+  include: { recordedBy: true },
+} as const;
+
+const LATEST_VITALS_RELATION = { ...VITALS_RELATION, take: 1 } as const;
+
 const VISIT_RELATIONS = {
   patient: true,
   provider: true,
 } as const;
 
+// Only the patient history renders a reading, so only that list pays to join one.
+const PATIENT_HISTORY_RELATIONS = {
+  ...VISIT_RELATIONS,
+  vitals: LATEST_VITALS_RELATION,
+} as const;
+
 const VISIT_DETAIL_RELATIONS = {
   ...VISIT_RELATIONS,
-  vitals: {
-    where: ACTIVE,
-    orderBy: { recordedAt: "desc" },
-    include: { recordedBy: true },
-  },
+  vitals: VITALS_RELATION,
   labOrders: {
     where: ACTIVE,
     orderBy: { orderedAt: "desc" },
@@ -98,9 +108,16 @@ export async function listVisits(
       ...ACTIVE_VISIT,
       ...startDateTimeWindow(query),
       ...(query.visitType ? { visitType: query.visitType } : {}),
+      ...(query.patientId ? { patientId: query.patientId } : {}),
     },
-    include: VISIT_RELATIONS,
-    orderBy: { startDateTime: "asc" },
+    include: query.patientId
+      ? PATIENT_HISTORY_RELATIONS
+      : VISIT_RELATIONS,
+    // A patient's history reads backwards from the latest visit, while the
+    // clinic's day list reads forwards from the first appointment.
+    orderBy: query.patientId
+      ? { startDateTime: "desc", id: "desc" }
+      : { startDateTime: "asc" },
     take: clamp(query.limit),
   });
 

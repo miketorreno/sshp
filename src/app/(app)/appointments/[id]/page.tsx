@@ -3,6 +3,7 @@ import { useClinicTimeZone } from "@/components/clinic-time-zone-provider";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { formatClinicDateTime } from "@/lib/clinic-time";
+import { formatPatientName } from "@/lib/patient-name";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { use, useTransition } from "react";
@@ -88,9 +89,7 @@ const AppointmentPage = ({ params }: { params: Promise<{ id: string }> }) => {
                 <div className="my-4">
                   <Link href={`/patients/${appointment.patient.id}`}>
                     <h4 className="text-xl font-semibold">
-                      {appointment.patient.firstName}{" "}
-                      {appointment.patient.middleName}{" "}
-                      {appointment.patient.lastName}
+                      {formatPatientName(appointment.patient)}
                     </h4>
                   </Link>
                 </div>
