@@ -2,6 +2,7 @@
 
 import * as React from "react"
 import * as RechartsPrimitive from "recharts"
+import type { TooltipValueType } from "recharts"
 
 import { cn } from "@/lib/utils"
 
@@ -9,10 +10,6 @@ import { cn } from "@/lib/utils"
 const THEMES = { light: "", dark: ".dark" } as const
 
 const INITIAL_DIMENSION = { width: 320, height: 200 } as const
-// Recharts' `ValueType` and `NameType`, which this version does not re-export
-// from the package root. They are the generic arguments the tooltip content
-// props are declared with, so spelling them here keeps the props in step.
-type TooltipValueType = number | string | Array<number | string>
 type TooltipNameType = number | string
 
 export type ChartConfig = Record<
