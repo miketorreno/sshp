@@ -11,8 +11,7 @@ import { CalendarDays, Stethoscope, Users } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
 import { useState } from "react";
 import { Bar, BarChart } from "recharts";
-// import { ChartContainer, ChartTooltipContent } from "@/components/ui/charts";
-import { ChartConfig, ChartContainer } from "@/components/ui/chart";
+import { type ChartConfig, ChartContainer } from "@/components/ui/chart";
 import {
   Table,
   TableBody,
@@ -114,10 +113,6 @@ const Home = () => {
               <Bar dataKey="desktop" fill="var(--color-desktop)" radius={4} />
               <Bar dataKey="mobile" fill="var(--color-mobile)" radius={4} />
             </BarChart>
-            {/* <BarChart data={chartData}>
-              <Bar dataKey="value" />
-              <ChartTooltip content={<ChartTooltipContent />} />
-            </BarChart> */}
           </ChartContainer>
         </div>
         <div className="flex-1/5">

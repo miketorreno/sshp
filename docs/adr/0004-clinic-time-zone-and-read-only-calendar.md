@@ -1,9 +1,12 @@
 ---
 status: accepted
 date: 2026-09-26
+amended: 2026-12-09
 ---
 
 # The clinic's clock, and a calendar that only reads
+
+> Amended 2026-12-09 by #44: FullCalendar 7 removed the `@fullcalendar/luxon3` plugin and resolves IANA zones itself, through its `temporal-polyfill` peer dependency. The calendar still receives the clinic zone from `useClinicTimeZone()` and passes it as `timeZone`; only the plugin that used to carry the conversion is gone. The read-only rule is unchanged: no interaction plugin, no drag or resize.
 
 ## Why
 
@@ -38,7 +41,7 @@ The units were the same class of defect. Vitals were recorded under labels that 
 
 - **The calendar reads. It does not write.** Drag and resize are not supported, and the interaction plugin that implied they might be is removed. Moving an appointment stays a deliberate act on the appointment itself, where the patient, provider and reason are visible.
 - The calendar names the window it is drawing — from FullCalendar's `datesSet` — and the read answers that window rather than a page. A month is a month.
-- The calendar is drawn in the clinic's zone. FullCalendar only understands `UTC` and `local` unaided, so it takes the Luxon plugin: without one, an arbitrary `CLINIC_TIME_ZONE` would be ignored and every column would shift for a clinician not in UTC.
+- The calendar is drawn in the clinic's zone. FullCalendar 7 resolves an arbitrary IANA zone itself, so the zone handed down by `useClinicTimeZone()` is what keeps every column on the clinic's wall clock; without it a `CLINIC_TIME_ZONE` such as `Asia/Manila` would be ignored and every column would shift for a clinician not in UTC.
 - Appointments are searched from the appointment table, which is a list. The search box that sat on the calendar page was removed rather than left looking functional.
 
 ### Check-in link

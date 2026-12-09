@@ -1,14 +1,17 @@
 "use client";
 import FullCalendar from "@fullcalendar/react";
-import dayGridPlugin from "@fullcalendar/daygrid";
-import timeGridPlugin from "@fullcalendar/timegrid";
-import luxonPlugin from "@fullcalendar/luxon3";
-import type { DatesSetArg } from "@fullcalendar/core";
+import type { DatesSetInfo, EventClickInfo } from "@fullcalendar/react";
+import dayGridPlugin from "@fullcalendar/react/daygrid";
+import timeGridPlugin from "@fullcalendar/react/timegrid";
+import classicTheme from "@fullcalendar/react/themes/classic";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useAppointmentList } from "@/client/appointments/queries";
 import { useClinicTimeZone } from "@/components/clinic-time-zone-provider";
 import { formatPatientName } from "@/lib/patient-name";
+import "@fullcalendar/react/skeleton.css";
+import "@fullcalendar/react/themes/classic/theme.css";
+import "@fullcalendar/react/themes/classic/palette.css";
 
 /**
  * The calendar is a read surface: it shows the appointments inside the days it
@@ -21,10 +24,10 @@ import { formatPatientName } from "@/lib/patient-name";
  *
  * Appointments are timed in the clinic's own zone, which is not the zone of the
  * browser reading them: a clinician in a different zone must still see 09:00 as
- * the clinic's 09:00. FullCalendar only understands `UTC` and `local` on its own,
- * so the Luxon plugin is what lets it draw an arbitrary IANA zone; without it a
- * `CLINIC_TIME_ZONE` of `Asia/Manila` would be silently ignored and every column
- * would shift for whoever is not in UTC.
+ * the clinic's 09:00. FullCalendar resolves an arbitrary IANA zone itself, so
+ * passing the clinic's zone is what keeps every column on its wall clock;
+ * without it a `CLINIC_TIME_ZONE` of `Asia/Manila` would be silently ignored
+ * and every column would shift for whoever is not in UTC.
  */
 const AppointmentCalendar = () => {
   const router = useRouter();
@@ -52,11 +55,11 @@ const AppointmentCalendar = () => {
     end: appointment.endDateTime,
   }));
 
-  const handleDatesSet = (range: DatesSetArg) => {
+  const handleDatesSet = (range: DatesSetInfo) => {
     setDrawnDays({ from: range.start.toISOString(), to: range.end.toISOString() });
   };
 
-  const handleEventClick = (info: { event: { id: string } }) => {
+  const handleEventClick = (info: EventClickInfo) => {
     router.push(`/appointments/${info.event.id}`);
   };
 
@@ -77,7 +80,7 @@ const AppointmentCalendar = () => {
         <p className="text-muted-foreground text-sm">Loading appointments...</p>
       )}
       <FullCalendar
-        plugins={[luxonPlugin, timeGridPlugin, dayGridPlugin]}
+        plugins={[classicTheme, timeGridPlugin, dayGridPlugin]}
         timeZone={zone}
         initialView="dayGridMonth"
         headerToolbar={{
