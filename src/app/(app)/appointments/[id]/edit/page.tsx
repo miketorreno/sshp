@@ -19,6 +19,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { updateAppointment } from "@/app/actions/appointment-actions";
 import { useAppointmentDetail } from "@/client/appointments/queries";
+import { invalidateWrite } from "@/client/write-invalidation";
+import { appointmentPage } from "@/server/appointments/contract";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSyncedDraft } from "@/hooks/use-synced-draft";
 
 type AppointmentActionState = Awaited<
@@ -35,14 +38,25 @@ const EditAppointmentPage = ({
   const zone = useClinicTimeZone();
 
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { id } = use(params);
   const { isPending, isError, data: appointment } = useAppointmentDetail(id);
   // A background refetch of the appointment does not disturb an edit in progress;
   // a committed change to it replaces the draft. See `useSyncedDraft`.
   const { draft, update } = useSyncedDraft(appointment);
   const [result, submit, isSubmitting] = useActionState(
-    async (_previous: AppointmentActionState, formData: FormData) =>
-      updateAppointment(formData),
+    async (_previous: AppointmentActionState, formData: FormData) => {
+      const outcome = await updateAppointment(formData);
+
+      if (outcome.ok) {
+        await invalidateWrite(queryClient, "updateAppointment", {
+          appointmentId: outcome.data.id,
+        });
+        router.push(appointmentPage(outcome.data.id));
+      }
+
+      return outcome;
+    },
     null,
   );
 

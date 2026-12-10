@@ -1,6 +1,9 @@
 "use client";
 import { useActionState, useState } from "react";
-import { useSearchParams } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidateWrite } from "@/client/write-invalidation";
+import { appointmentPage } from "@/server/appointments/contract";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -26,12 +29,25 @@ const AddAppointmentPage = () => {
   const preselectedId = searchParams.get("patient") ?? "";
   const { data: preselected } = usePatientDetail(preselectedId);
 
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const [patientId, setPatientId] = useState(preselectedId);
   const [result, submit, isSubmitting] = useActionState(
     async (
       _previous: Awaited<ReturnType<typeof createAppointment>> | null,
       formData: FormData
-    ) => createAppointment(formData),
+    ) => {
+      const outcome = await createAppointment(formData);
+
+      if (outcome.ok) {
+        await invalidateWrite(queryClient, "createAppointment", {
+          appointmentId: outcome.data.id,
+        });
+        router.push(appointmentPage(outcome.data.id));
+      }
+
+      return outcome;
+    },
     null
   );
 

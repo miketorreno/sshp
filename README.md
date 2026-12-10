@@ -1,166 +1,202 @@
-# Small Scale Electronic Health Record (EHR) System
+# Electronic Health Record and Hospital Information System
 
 ![Dashboard](public/dashboard-light.png)
 
-Full-stack web application for secure patient management and appointment scheduling.
+A full-stack web application for secure patient management, appointment
+scheduling, and clinical record keeping. It provides a focused workspace for
+managing patients, appointments, visits, vitals, and orders, and serves as a
+reference implementation and internal tool for a small clinic.
 
-**Purpose:** a focused interface for managing patients, appointments, visits, orders, and vitals used as a reference implementation and internal tool.
+## Features
 
-## Key Features
-
-- Appointment scheduling and calendar views
-- Patient management and quick search
-- Visit records and vitals tracking
-- Orders and labs workflow scaffolding
-- Authentication and role-aware UI
+- Patient registration, search, admission and outpatient lists
+- Appointment scheduling, table views, and a read-only calendar
+- Visit check-in and checkout, with per-visit vitals and orders
+- Lab, imaging, and medication order workflows
+- Archive and restore for clinical records, with an append-only history
+- Email/password authentication and role-based authorization
+- Patient reports over a trailing reporting period
 
 ## Tech Stack
 
-- Frontend: Next.js + React + TypeScript
-- Styling: global CSS & PostCSS (project uses component-driven UI)
-- Backend / ORM: Prisma with PostgreSQL
-- Auth: Better Auth
-- Tooling: Node.js, npm, ESLint, PostCSS
+| Layer         | Technology                                |
+| ------------- | ----------------------------------------- |
+| Framework     | Next.js (App Router, React 19, Turbopack) |
+| Language      | TypeScript                                |
+| Styling       | Tailwind CSS, shadcn/ui, Radix UI         |
+| Data fetching | TanStack Query, React Hook Form, Zod      |
+| Calendar      | FullCalendar                              |
+| Charts        | Recharts                                  |
+| Database      | PostgreSQL with Prisma                    |
+| Auth          | Better Auth                               |
+| Testing       | Vitest                                    |
 
-## Quickstart
+## Requirements
 
-Prerequisites:
+- Node.js 20.9 or later (Node.js 22+ recommended)
+- PostgreSQL 15 or later, local or remote
+- npm
 
-- Node.js 18+ installed
-- PostgreSQL (local or remote) for development
-
-Typical setup:
+## Getting Started
 
 ```bash
 # 1. Install dependencies
 npm install
 
-# 2. Set up environment variables
+# 2. Create the local environment file
 cp .env.example .env
-# then fill in BETTER_AUTH_SECRET: npx auth secret
+# Then set DATABASE_URL and generate an auth secret:
+npx auth secret
 
-# 3. Run database migrations and seed (if applicable)
-npx prisma migrate dev --name init
-npx prisma db seed
+# 3. Apply migrations and seed development data
+npx prisma migrate dev
+npm run db:seed
 
-# 4. Start the dev server
+# 4. Start the development server
 npm run dev
-
-# Open http://localhost:3000
 ```
 
-Notes:
+Open <http://localhost:3000> and sign in with a seeded account.
 
-- Generated Prisma client is in `src/generated/prisma` (do not commit local engine files).
-- `npm run build` needs none of the environment variables; see [Environment Variables](#environment-variables).
-- If you use a different package manager, replace `npm` with `yarn` or `pnpm`.
+The seed script creates a `seed.user@example.com` account (and a handful of
+demo staff accounts) with the password `password123`. Seed data is for local
+development only; change or remove it before exposing the app.
 
 ## Scripts
 
-- `npm run dev` — run the Next.js development server
-- `npm run build` — build the production app
-- `npm run start` — run the production build
-- `npx prisma generate` — regenerate Prisma client
-- `npx prisma migrate dev` — create/apply migrations
+| Command              | Description                                  |
+| -------------------- | -------------------------------------------- |
+| `npm run dev`        | Start the Next.js development server         |
+| `npm run build`      | Build the production application             |
+| `npm run start`      | Serve the production build                   |
+| `npm run lint`       | Run ESLint                                   |
+| `npm run typecheck`  | Run the TypeScript compiler without emitting |
+| `npm test`           | Run the Vitest suite once                    |
+| `npm run test:watch` | Run Vitest in watch mode                     |
+| `npm run db:seed`    | Seed the database                            |
+
+Prisma client generation runs automatically before `npm run build`. You can also
+run `npx prisma generate` manually. The generated client lives in
+`src/generated/prisma` and should not be edited by hand.
 
 ## Environment Variables
 
-These are **runtime** variables. `npm run build` needs none of them: the build
-imports every server module to collect page data, and nothing in the app reads the
-environment until a request needs it. So a build succeeds with no database
-running and no secret configured, and a misconfigured deployment fails on its
-first request instead — naming the variable, not printing a library diagnostic.
-See [ADR 0003](docs/adr/0003-build-independent-runtime-state.md).
+These are **runtime** variables. `npm run build` requires none of them: no
+server module reads configuration or opens a database connection at import, so
+a build succeeds without a database or secret. A misconfigured deployment fails
+on its first request, naming the missing variable instead of printing a library
+diagnostic. See [ADR 0003](docs/adr/0003-build-independent-runtime-state.md).
 
-| Variable             | Required    | Purpose                                                                                                                                                                                                                                                             |
-| -------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `DATABASE_URL`       | yes         | Postgres connection string                                                                                                                                                                                                                                          |
-| `BETTER_AUTH_SECRET` | yes         | Secret Better Auth signs session cookies with. `AUTH_SECRET` is accepted as a legacy fallback.                                                                                                                                                                      |
-| `BETTER_AUTH_URL`    | in practice | Canonical app URL. Better Auth derives the origin from the incoming request when it is unset, which breaks callbacks and redirects.                                                                                                                                 |
-| `CLINIC_TIME_ZONE`   | in practice | The clinic's IANA time zone, e.g. `Asia/Manila`. Every moment is stored in UTC and every wall clock is the clinic's. Defaults to `UTC`, which is consistent but displays UTC wall clocks. See [ADR 0004](docs/adr/0004-clinic-time-zone-and-read-only-calendar.md). |
+| Variable             | Required    | Purpose                                                                                                                                                                                                |
+| -------------------- | ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `DATABASE_URL`       | Yes         | PostgreSQL connection string.                                                                                                                                                                          |
+| `BETTER_AUTH_SECRET` | Yes         | Secret used by Better Auth to sign session cookies. `AUTH_SECRET` is accepted as a legacy fallback.                                                                                                    |
+| `BETTER_AUTH_URL`    | In practice | Canonical application URL. Better Auth derives the origin from each request when unset, which breaks callbacks and redirects.                                                                          |
+| `CLINIC_TIME_ZONE`   | In practice | The clinic's IANA time zone, e.g. `Asia/Manila`. All moments are stored in UTC and rendered in this zone. Defaults to `UTC`. See [ADR 0004](docs/adr/0004-clinic-time-zone-and-read-only-calendar.md). |
 
 Generate the auth secret rather than inventing one:
 
 ```bash
-npx auth secret   # or: openssl rand -base64 32
+npx auth secret      # or: openssl rand -base64 32
 ```
 
-There may be additional provider-specific variables required for social providers
+Additional provider-specific variables may be required for social providers
 configured in `src/lib/auth.ts`.
 
-## Database and Prisma
+## Architecture
 
-Schema and migrations are located in the `prisma/` directory. Typical workflow:
+The application uses authenticated GET route handlers for browser reads and
+authenticated server actions for writes. Every read and write requires a named
+permission before it reaches the database; the permission matrix lives in a
+single module, `src/server/access.ts`, rather than in the UI. See
+[ADR 0001](docs/adr/0001-authenticated-read-routes-and-write-actions.md) and
+[ADR 0005](docs/adr/0005-role-permissions-at-the-read-and-write-boundary.md).
+
+Clinical records are archived rather than deleted, and archive history is
+appended and never rewritten. The shared vocabulary and domain rules are
+documented in [CONTEXT.md](CONTEXT.md), with decisions recorded in
+[`docs/adr/`](docs/adr/).
+
+Roles include administrator, doctor, nurse, receptionist, and the laboratory,
+imaging, and pharmacy technicians. A role maps to capabilities such as
+`patients:write` or `visits:archive`; an account with an unknown or deactivated
+role holds no permissions.
+
+## Database
+
+The Prisma schema and migrations live in `prisma/`. A typical workflow is:
 
 ```bash
 npx prisma migrate dev --name descriptive_change_name
 npx prisma generate
-npx prisma db seed
+npm run db:seed
 ```
 
-Inspect the current schema in `prisma/schema.prisma` and the migration SQL files in `prisma/migrations/`.
+Inspect the schema in `prisma/schema.prisma` and the generated SQL in
+`prisma/migrations/`. In production, `prisma migrate deploy` applies pending
+migrations without prompting.
 
-## Testing & Linting
+## Testing and Linting
 
-- ESLint is configured in `eslint.config.mjs`. Run `npm run lint` if available.
-- Add tests and CI configuration as needed.
+```bash
+npm run lint
+npm run typecheck
+npm test
+```
+
+Run these before opening a pull request.
 
 ## Deployment
 
-This app is ready to deploy to Vercel, Render, Docker, or any platform that
-supports Next.js + Node.
-
-The only rule is that the runtime variables above must be set wherever the app is
-**served** — not where it is built. A platform that injects build-time and
-runtime variables separately is the case this app is built for: the build
-deliberately receives nothing, and the running process reads the variables on its
-first request.
-
-Recommended Vercel settings:
-
-- Build command: `npm run build`
-- Output directory: (Next.js default)
+The application can be deployed to Vercel, Render, Docker, or any platform that
+supports Next.js and Node.js. The only rule is that the runtime variables above
+must be set wherever the application is **served**, not where it is built.
 
 ### Docker
 
-The image is a multi-stage build: the builder compiles the standalone Next bundle
-and never holds a secret or a database, because `.dockerignore` excludes `.env*`
-from the build context. Runtime variables reach the container through Compose's
-`env_file`, and `DATABASE_URL` is overridden there to point at the `db` service.
+The image is a multi-stage build that compiles the standalone Next.js bundle.
+`.dockerignore` excludes `.env*` from the build context, so the builder never
+holds a secret or a database. Runtime variables reach the container through
+Compose's `env_file`, and `DATABASE_URL` is overridden there to point at the
+`db` service.
 
-Put `BETTER_AUTH_SECRET` in `.env` before the first `up`. Compose does not demand
-it at startup, because the only way to make it demand that (`${VAR:?}`) is
-evaluated while the file is parsed — which would make `docker compose build`
-require the secret too, and put the build back in the coupling ADR 0003 removes.
-Without it the app builds and starts, then the first request fails naming the
-variable.
+Set `BETTER_AUTH_SECRET` in `.env` before the first `up`. Without it the app
+still builds and starts, then fails on its first request naming the variable.
+This is intentional: the build is not coupled to runtime configuration.
 
 ```bash
-docker compose up --build              # db + app on http://localhost:3000
-docker compose --profile dev up        # db + next dev on http://localhost:3001
+docker compose up --build             # db + app on http://localhost:3000
+docker compose --profile dev up       # db + next dev on http://localhost:3001
 ```
 
-`docker-entrypoint.sh` runs `prisma migrate deploy` before serving, so the schema
-is current by the time the first request arrives.
+`docker-entrypoint.sh` runs `prisma migrate deploy` before serving, so the
+schema is current when the first request arrives.
 
-## Contributing
+### Vercel
 
-- Open an issue for bugs or feature requests.
-- Create a branch named `feat/your-feature` or `fix/your-fix` and submit a pull request against `dev` or `main` depending on workflow.
-
-Please run linters and formatters before opening PRs.
+- Build command: `npm run build`
+- Output directory: Next.js default
+- Configure all runtime variables in the project's environment settings
 
 ## Troubleshooting
 
-- If Prisma complains about migration history, check `prisma/migrations` and ensure the `DATABASE_URL` points to the expected database.
-- For auth issues, verify `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`, and any configured social-provider credentials.
-- `MissingRuntimeConfigError` means a runtime variable is unset in the process that served the request. It names the variable; set it there, not in the build.
-- A build that prints `PrismaClientInitializationError` or a Better Auth secret warning has reintroduced a build-time dependency. See [ADR 0003](docs/adr/0003-build-independent-runtime-state.md).
+- **Prisma migration errors** — check `prisma/migrations` and confirm
+  `DATABASE_URL` points at the intended database.
+- **Authentication issues** — verify `BETTER_AUTH_URL`, `BETTER_AUTH_SECRET`,
+  and any configured social-provider credentials.
+- **`MissingRuntimeConfigError`** — a runtime variable is unset in the process
+  serving the request. Set it there, not in the build.
+- **Build-time Prisma or auth warnings** — a module is reading runtime state at
+  import. See [ADR 0003](docs/adr/0003-build-independent-runtime-state.md).
 
-## Maintainers & Contact
+## Contributing
 
-Maintained by the repository owner. For questions or access, open an issue or contact the maintainer via the repository.
+Open an issue for bugs or feature requests. Create a branch named
+`feat/your-feature` or `fix/your-fix`, and submit a pull request against `dev`
+or `main` depending on the workflow. Run the linters, type checker, and tests
+before opening a PR.
 
 ## License
 
-See the `LICENSE` file if present. If no license is included this repository is not publicly licensed — contact the maintainer for terms.
+See the `LICENSE` file if present. If no license is included, this repository is
+not publicly licensed; contact the maintainer for terms.

@@ -17,6 +17,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { toDateOnlyValue } from "@/lib/clinic-time";
 import { updatePatient } from "@/app/actions/patient-actions";
 import { usePatientDetail } from "@/client/patients/queries";
+import { invalidateWrite } from "@/client/write-invalidation";
+import { patientPage } from "@/server/patients/contract";
+import { useQueryClient } from "@tanstack/react-query";
 import { useSyncedDraft } from "@/hooks/use-synced-draft";
 
 
@@ -28,6 +31,7 @@ const EditPatientPage = ({ params }: { params: Promise<{ id: string }> }) => {
   const zone = useClinicTimeZone();
 
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { id } = use(params);
 
   const { isPending, isError, data } = usePatientDetail(id);
@@ -38,7 +42,18 @@ const EditPatientPage = ({ params }: { params: Promise<{ id: string }> }) => {
     async (
       _previous: PatientActionState,
       formData: FormData
-    ) => updatePatient(formData),
+    ) => {
+      const outcome = await updatePatient(formData);
+
+      if (outcome.ok) {
+        await invalidateWrite(queryClient, "updatePatient", {
+          patientId: outcome.data.id,
+        });
+        router.push(patientPage(outcome.data.id));
+      }
+
+      return outcome;
+    },
     null
   );
 

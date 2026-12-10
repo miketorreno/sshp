@@ -1,12 +1,11 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidateWrite } from "@/app/actions/revalidate-write";
 import {
   actionFailure,
   FAILURE_CODES,
   parseSubmission,
   type ActionResult,
 } from "@/lib/action-result";
-import { visitPage } from "@/server/visits/contract";
 import {
   archiveVitals as archiveVitalsCommand,
   restoreVitals as restoreVitalsCommand,
@@ -57,7 +56,7 @@ export async function addVitals(
 
   if (!result.ok) return result;
 
-  revalidatePath(visitPage(visitId));
+  revalidateWrite("addVitals", { visitId });
 
   return result;
 }
@@ -77,7 +76,7 @@ export async function restoreVitals(
 
   if (!result.ok) return result;
 
-  revalidatePath(visitPage(visitId));
+  revalidateWrite("restoreVitals", { visitId });
 
   return result;
 }
@@ -94,7 +93,7 @@ export async function archiveVitals(
 
   if (!result.ok) return result;
 
-  revalidatePath(visitPage(visitId));
+  revalidateWrite("archiveVitals", { visitId });
 
   return result;
 }

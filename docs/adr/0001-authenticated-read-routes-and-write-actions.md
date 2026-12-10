@@ -1,7 +1,7 @@
 ---
 status: accepted
 date: 2026-09-25
-amended: 2026-10-01
+amended: 2026-11-12
 ---
 
 # Authenticated read routes and write actions
@@ -18,6 +18,8 @@ The app will use authenticated GET route handlers for browser reads and authenti
 >
 > Amended 2026-10-01 by #30: session presence is no longer the only authorization rule. Every domain read and every write command requires a named permission enforced at this boundary, per [ADR 0005](0005-role-permissions-at-the-read-and-write-boundary.md). The `delete*` command and action names below are `archive*`, because they archive; see [ADR 0002](0002-archive-deleted-clinical-records.md). The role-aware interface is still deferred.
 >
+> Amended 2026-11-12 by #20: the archive reads and restore actions this document deferred are shipped, so the surviving-reads table lists the archive routes and the action surface lists the restore wrappers. The write contract is tightened: a domain action returns a result and never redirects, and the calling form navigates; only the auth actions redirect. The role-aware interface is implemented, per ADR 0005.
+>
 > Amended 2026-09-26 by ADR-0003: the `/api/auth/[...all]` handler below is no longer unchanged — it now builds the auth system on first request rather than at import, which is the only way to keep it out of the build. Its path, methods, and public/unauthenticated split are unchanged. ADR-0003 also carves an exception out of the test seams below: proving a module builds nothing while being imported means mocking the client, so `src/lib/prisma.test.ts` and `src/lib/auth.test.ts` stand in for Prisma and Better Auth.
 
 ## Boundaries
@@ -25,7 +27,7 @@ The app will use authenticated GET route handlers for browser reads and authenti
 - `/api/*` is an internal browser contract, not a public API; existing paths remain and no versioned API is introduced.
 - Every domain GET, and every domain action other than the public sign-up and sign-in, requires `auth.api.getSession`. The app layout is not the boundary. The Better Auth `nextCookies()` plug remains the cookie session adapter, so the existing session cookies keep working inside actions and route handlers.
 - Better Auth's `/api/auth/[...all]` handler keeps its path, methods, and public sign-up/sign-in split. As of ADR-0003 it builds the auth system on first request rather than at import. Sign-up and sign-in stay public; sign-out requires a session and redirects on success.
-- Role permissions are required at this boundary as of [ADR 0005](0005-role-permissions-at-the-read-and-write-boundary.md): a read route answers `403` and a command returns the `FORBIDDEN` failure. The role-aware interface — hiding navigation and controls a role cannot use — is still deferred; the boundary is the control either way.
+- Role permissions are required at this boundary as of [ADR 0005](0005-role-permissions-at-the-read-and-write-boundary.md): a read route answers `403` and a command returns the `FORBIDDEN` failure. The role-aware interface is now implemented too: navigation and controls ask the same matrix through `PermissionsProvider`, so a clinician is not offered a control the boundary would refuse. The boundary remains the control; hiding a control is the courtesy, not the gate.
 - Session user IDs populate existing `createdById`, `updatedById`, `recordedById`, and `orderedById` fields where the model supports them. What the schema cannot yet record — who registered a patient, who booked an appointment, who archived or restored anything — is specified in [ADR 0006](0006-attribution-and-archive-history.md).
 
 ## Action surface
@@ -41,9 +43,9 @@ Retain and reshape the current action modules, and add domain modules for the wr
 | `src/app/actions/vitals-actions.ts`      | `addVitals`, `archiveVitals`                                                                                   |
 | `src/app/actions/order-actions.ts`       | request and archive commands for lab, imaging, and medication orders                                          |
 
-Restore commands (`restorePatient`, `restoreAppointment`, `restoreVisit`, `restoreVitals`, and the three order kinds) are domain commands with no action wrapper yet: there is no read of archived records for an action to revalidate, so an action would be a write with nothing behind it. The screen that makes them reachable is #33.
+Restore commands (`restorePatient`, `restoreAppointment`, `restoreVisit`, `restoreVitals`, and the three order kinds) now have action wrappers in the same modules, because the archive screen reads archived records and restores from it. Reading the archive asks for the domain's `*:archive` permission, not its `*:read`, per [ADR 0005](0005-role-permissions-at-the-read-and-write-boundary.md).
 
-Every command validates its input, treats the resource path ID as authoritative, verifies nested-resource ownership, rejects clinical writes to a visit or its children after checkout, populates supported actor fields, and returns a discriminated success/error result. Form commands may redirect on success; redirects must not be caught as ordinary failures. Failures use stable codes/messages and never expose raw database errors.
+Every command validates its input, treats the resource path ID as authoritative, verifies nested-resource ownership, rejects clinical writes to a visit or its children after checkout, populates supported actor fields, and returns a discriminated success/error result. A domain action always returns that result and never redirects; the calling form decides where to navigate after a success, so it can invalidate the affected client keys first. The auth actions (`signUp`, `signIn`, `signOut`) are the sole exception and redirect on success, because they run before a session and a browser query cache exist. Failures use stable codes/messages and never expose raw database errors.
 
 Each write calls `revalidatePath` for any affected server-rendered path; that is a narrow revalidation path for server components and layouts, not a second data source. Successful client-side command calls invalidate only the affected React Query keys.
 
@@ -60,9 +62,16 @@ Each write calls `revalidatePath` for any affected server-rendered path; that is
 | `/api/visits`            | Canonical authenticated visit-list DTO with a date-window and visit-type filter; consumed by Today's Outpatients; includes the patient and provider fields the page renders |
 | `/api/visits/[id]`       | Authenticated visit-detail DTO; `PUT` and `DELETE` are removed                                                                                                              |
 | `/api/medications`       | Authenticated active medication catalogue DTO, consumed by the medication request form; added by the order slice                                                            |
+| `/api/archive/patients`  | Authenticated archived-patient page, gated by `patients:archive` rather than `patients:read`                                                                                 |
+| `/api/archive/appointments` | Authenticated archived-appointment page, gated by `appointments:archive`                                                                                                 |
+| `/api/archive/visits`    | Authenticated archived-visit page, gated by `visits:archive`                                                                                                                 |
+| `/api/archive/vitals`    | Authenticated archived-vitals page, gated by `vitals:archive`                                                                                                                |
+| `/api/archive/orders`    | Authenticated archived lab, imaging, and medication orders in one page, gated by `orders:archive`                                                                            |
 | `/api/auth/[...all]`     | Better Auth exception, unchanged                                                                                                                                            |
 
 `/api/patients/outpatients` is removed after Today's Outpatients switches to `/api/visits`. The admitted endpoint returns patients, not fabricated visit rows; the page must use patient IDs and patient-detail links. The visit-list filter is a contract for the date window and visit type; the repository-wide time-zone rule this deferred is settled in ADR-0004.
+
+The archive reads are the one place a read asks for an archive capability rather than a read capability: browsing archived records is an archive-steward act, so `/api/archive/*` is gated by the domain's `*:archive` permission and a role that may read a record but not archive it cannot browse the archive.
 
 Route reads return typed, browser-facing DTOs rather than raw Prisma shapes. The ambient domain interfaces inherited from the pre-migration codebase are deleted, including the fabricated `PatientVisit` row, which declared the orders, vitals, notes, diagnoses, and procedures that the outpatients endpoint never included; a browser-visible model is a DTO in the owning domain's `dto.ts` or a generated Prisma type. The central fetch client checks `response.ok`, maps 401/404/409/500 failures consistently, and uses a typed query-key registry:
 

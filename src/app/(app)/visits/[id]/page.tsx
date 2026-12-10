@@ -33,7 +33,8 @@ import {
   archiveLabOrder,
   archiveMedicationOrder,
 } from "@/app/actions/order-actions";
-import { invalidateVisitWrites, useVisitDetail } from "@/client/visits/queries";
+import { useVisitDetail } from "@/client/visits/queries";
+import { invalidateWrite } from "@/client/write-invalidation";
 import { usePermissions } from "@/components/permissions-provider";
 import {
   ORDER_KIND_LABELS,
@@ -53,6 +54,13 @@ const ORDER_ARCHIVES = {
   lab: archiveLabOrder,
   imaging: archiveImagingOrder,
   medication: archiveMedicationOrder,
+} as const;
+
+/** The write each order table's archive reports to the browser cache. */
+const ORDER_ARCHIVE_COMMANDS = {
+  lab: "archiveLabOrder",
+  imaging: "archiveImagingOrder",
+  medication: "archiveMedicationOrder",
 } as const;
 
 /**
@@ -153,7 +161,9 @@ const VisitPage = ({ params }: { params: Promise<{ id: string }> }) => {
         return;
       }
 
-      await invalidateVisitWrites(queryClient, visit.id);
+      await invalidateWrite(queryClient, "checkoutVisit", {
+        visitId: visit.id,
+      });
       toast.success("Patient checked out");
     });
   };
@@ -171,7 +181,9 @@ const VisitPage = ({ params }: { params: Promise<{ id: string }> }) => {
         return;
       }
 
-      await invalidateVisitWrites(queryClient, visitId);
+      await invalidateWrite(queryClient, ORDER_ARCHIVE_COMMANDS[kind], {
+        visitId,
+      });
       toast.success(`${ORDER_KIND_LABELS[kind]} order archived`);
     });
   };
@@ -187,7 +199,9 @@ const VisitPage = ({ params }: { params: Promise<{ id: string }> }) => {
         return;
       }
 
-      await invalidateVisitWrites(queryClient, visit.id);
+      await invalidateWrite(queryClient, "archiveVitals", {
+        visitId: visit.id,
+      });
       toast.success("Vitals archived");
     });
   };

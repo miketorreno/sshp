@@ -1,33 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-class RedirectSignal extends Error {
-  constructor(readonly url: string) {
-    super(`NEXT_REDIRECT: ${url}`);
-  }
-}
+const { table, getSession, revalidatePath } = await vi.hoisted(async () => {
+  const { createPatientTable } = await import(
+    "@/server/patients/test-support/patient-table"
+  );
 
-const { table, getSession, revalidatePath, redirect } = await vi.hoisted(
-  async () => {
-    const { createPatientTable } = await import(
-      "@/server/patients/test-support/patient-table"
-    );
-
-    return {
-      table: createPatientTable(),
-      getSession: vi.fn(),
-      revalidatePath: vi.fn(),
-      redirect: vi.fn(),
-    };
-  }
-);
+  return {
+    table: createPatientTable(),
+    getSession: vi.fn(),
+    revalidatePath: vi.fn(),
+  };
+});
 
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => table.prisma }));
 vi.mock("@/lib/auth", () => ({ getAuth: () => ({ api: { getSession } }) }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/cache", () => ({ revalidatePath }));
-vi.mock("next/navigation", () => ({
-  redirect: (url: string) => redirect(url),
-}));
 
 import {
   createPatient,
@@ -128,9 +116,6 @@ describe("patient form commands", () => {
     getSession.mockReset().mockResolvedValue(SESSION);
     seed(ACTIVE_PATIENT);
     revalidatePath.mockReset();
-    redirect.mockReset().mockImplementation((url: string) => {
-      throw new RedirectSignal(url);
-    });
   });
 
   it("refuses every form command without a session", async () => {
@@ -144,7 +129,6 @@ describe("patient form commands", () => {
     await expect(restorePatient("patient-1")).resolves.toEqual(signedOut);
 
     expect(table.rows).toEqual([ACTIVE_PATIENT]);
-    expect(redirect).not.toHaveBeenCalled();
   });
 
   describe("create", () => {
@@ -159,7 +143,6 @@ describe("patient form commands", () => {
         },
       });
       expect(table.rows).toEqual([ACTIVE_PATIENT]);
-      expect(redirect).not.toHaveBeenCalled();
     });
 
     it("reports which fields were rejected", async () => {
@@ -180,21 +163,20 @@ describe("patient form commands", () => {
       });
     });
 
-    it("writes the parsed input, revalidates and redirects", async () => {
-      await expect(
-        createPatient(
-          patientForm({
-            email: "grace@clinic.test",
-            phone: "555-0100",
-            referredDate: "1816-01-02",
-          })
-        )
-      ).rejects.toBeInstanceOf(RedirectSignal);
+    it("writes the parsed input, revalidates and reports the new patient", async () => {
+      const result = await createPatient(
+        patientForm({
+          email: "grace@clinic.test",
+          phone: "555-0100",
+          referredDate: "1816-01-02",
+        })
+      );
 
       const created = table.rows.find(
         (row) => row.email === "grace@clinic.test"
       );
 
+      expect(result).toEqual({ ok: true, data: { id: created?.id } });
       expect(created).toMatchObject({
         firstName: "Ada",
         dateOfBirth: new Date("1815-12-10T00:00:00.000Z"),
@@ -208,7 +190,6 @@ describe("patient form commands", () => {
         "/patients/all",
         "/patients/reports",
       ]);
-      expect(redirect).toHaveBeenCalledWith(`/patients/${created?.id}`);
     });
   });
 
@@ -223,16 +204,15 @@ describe("patient form commands", () => {
       expect(table.rows).toEqual([ACTIVE_PATIENT]);
     });
 
-    it("updates the addressed patient and redirects to it", async () => {
+    it("updates the addressed patient and reports it", async () => {
       await expect(
         updatePatient(patientForm({ id: "patient-1", phone: "555-0100" }))
-      ).rejects.toBeInstanceOf(RedirectSignal);
+      ).resolves.toEqual({ ok: true, data: { id: "patient-1" } });
 
       expect(table.find("patient-1")).toMatchObject({
         email: "ada@clinic.test",
         phone: "555-0100",
       });
-      expect(redirect).toHaveBeenCalledWith("/patients/patient-1");
     });
 
     it("reports an archived or unknown patient as not found", async () => {
@@ -242,7 +222,6 @@ describe("patient form commands", () => {
         ok: false,
         error: { code: FAILURE_CODES.NOT_FOUND, message: "Patient not found" },
       });
-      expect(redirect).not.toHaveBeenCalled();
     });
   });
 
@@ -260,7 +239,6 @@ describe("patient form commands", () => {
         "/patients/all",
         "/patients/reports",
       ]);
-      expect(redirect).not.toHaveBeenCalled();
     });
 
     it("never deletes the patient row", async () => {
@@ -300,7 +278,6 @@ describe("patient form commands", () => {
         "/patients/reports",
         "/patients/patient-1",
       ]);
-      expect(redirect).not.toHaveBeenCalled();
     });
 
     it("refuses a clinician, who may archive a patient but not bring one back", async () => {

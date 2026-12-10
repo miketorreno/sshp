@@ -11,7 +11,8 @@ import { use, useActionState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { addVitals } from "@/app/actions/vitals-actions";
-import { invalidateVisitWrites, useVisitDetail } from "@/client/visits/queries";
+import { useVisitDetail } from "@/client/visits/queries";
+import { invalidateWrite } from "@/client/write-invalidation";
 import { visitPage } from "@/server/visits/contract";
 import {
   VITALS_MEASUREMENTS,
@@ -92,7 +93,7 @@ const AddVitalsPage = ({ params }: { params: Promise<{ id: string }> }) => {
       const outcome = await addVitals(formData);
 
       if (outcome.ok) {
-        await invalidateVisitWrites(queryClient, id);
+        await invalidateWrite(queryClient, "addVitals", { visitId: id });
         router.push(visitPage(id));
       }
 

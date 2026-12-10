@@ -24,10 +24,10 @@ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { useArchivedRecords } from "@/client/archive/queries";
 import { useArchiveRestorer } from "@/client/archive/restore";
 import { lastPageOf } from "@/lib/paging";
-import { PERMISSIONS } from "@/server/permissions";
 import {
   ARCHIVE_PAGE_SIZE,
   ARCHIVE_SECTIONS,
+  type ArchiveSection,
   type ArchiveSectionKey,
 } from "@/server/archive/contract";
 
@@ -95,18 +95,20 @@ const ArchivePage = () => {
               five at once would answer one question with five requests. A panel also
               keeps its own page, because it is only mounted while its tab is
               showing — so the reader comes back to the page they left. */}
-          {section.key === "patients" && <PatientsPanel />}
-          {section.key === "appointments" && <AppointmentsPanel />}
-          {section.key === "visits" && <VisitsPanel />}
-          {section.key === "vitals" && <VitalsPanel />}
-          {section.key === "orders" && <OrdersPanel />}
+          {section.key === "patients" && <PatientsPanel section={section} />}
+          {section.key === "appointments" && (
+            <AppointmentsPanel section={section} />
+          )}
+          {section.key === "visits" && <VisitsPanel section={section} />}
+          {section.key === "vitals" && <VitalsPanel section={section} />}
+          {section.key === "orders" && <OrdersPanel section={section} />}
         </>
       )}
     </div>
   );
 };
 
-const PatientsPanel = () => {
+const PatientsPanel = ({ section }: { section: ArchiveSection }) => {
   const { can } = usePermissions();
   const { restoringId, restore } = useArchiveRestorer("Patient", "patients");
   const paging = useArchivePage();
@@ -129,7 +131,7 @@ const PatientsPanel = () => {
     >
       <ArchivedPatientsTable
         rows={rows}
-        canRestore={can(PERMISSIONS.PATIENTS_RESTORE)}
+        canRestore={can(section.restorePermission)}
         restoringId={restoringId}
         onRestore={(patient) =>
           restore(patient, () => restorePatient(patient.id))
@@ -139,7 +141,11 @@ const PatientsPanel = () => {
   );
 };
 
-const AppointmentsPanel = () => {
+const AppointmentsPanel = ({
+  section,
+}: {
+  section: ArchiveSection;
+}) => {
   const { can } = usePermissions();
   const { restoringId, restore } = useArchiveRestorer(
     "Appointment",
@@ -165,7 +171,7 @@ const AppointmentsPanel = () => {
     >
       <ArchivedAppointmentsTable
         rows={rows}
-        canRestore={can(PERMISSIONS.APPOINTMENTS_RESTORE)}
+        canRestore={can(section.restorePermission)}
         restoringId={restoringId}
         onRestore={(appointment) =>
           restore(appointment, () => restoreAppointment(appointment.id))
@@ -175,7 +181,7 @@ const AppointmentsPanel = () => {
   );
 };
 
-const VisitsPanel = () => {
+const VisitsPanel = ({ section }: { section: ArchiveSection }) => {
   const { can } = usePermissions();
   const { restoringId, restore } = useArchiveRestorer("Visit", "visits");
   const paging = useArchivePage();
@@ -198,7 +204,7 @@ const VisitsPanel = () => {
     >
       <ArchivedVisitsTable
         rows={rows}
-        canRestore={can(PERMISSIONS.VISITS_RESTORE)}
+        canRestore={can(section.restorePermission)}
         restoringId={restoringId}
         onRestore={(visit) => restore(visit, () => restoreVisit(visit.id))}
       />
@@ -206,7 +212,7 @@ const VisitsPanel = () => {
   );
 };
 
-const VitalsPanel = () => {
+const VitalsPanel = ({ section }: { section: ArchiveSection }) => {
   const { can } = usePermissions();
   const { restoringId, restore } = useArchiveRestorer("Reading", "vitals");
   const paging = useArchivePage();
@@ -229,7 +235,7 @@ const VitalsPanel = () => {
     >
       <ArchivedVitalsTable
         rows={rows}
-        canRestore={can(PERMISSIONS.VITALS_RESTORE)}
+        canRestore={can(section.restorePermission)}
         restoringId={restoringId}
         // A reading is addressed by the visit it was taken during as well as by its
         // own id: the command needs both, and the row carries both.
@@ -241,7 +247,7 @@ const VitalsPanel = () => {
   );
 };
 
-const OrdersPanel = () => {
+const OrdersPanel = ({ section }: { section: ArchiveSection }) => {
   const { can } = usePermissions();
   const { restoringId, restore } = useArchiveRestorer("Order", "orders");
   const paging = useArchivePage();
@@ -264,7 +270,7 @@ const OrdersPanel = () => {
     >
       <ArchivedOrdersTable
         rows={rows}
-        canRestore={can(PERMISSIONS.ORDERS_RESTORE)}
+        canRestore={can(section.restorePermission)}
         restoringId={restoringId}
         // Three tables, one list: the row says which table it came from, and that is
         // what decides which of the three commands is the one to run.

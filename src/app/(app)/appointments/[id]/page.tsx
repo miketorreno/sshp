@@ -11,6 +11,9 @@ import { toast } from "sonner";
 import Image from "next/image";
 import { checkInAppointment } from "@/app/actions/appointment-actions";
 import { useAppointmentDetail } from "@/client/appointments/queries";
+import { invalidateWrite } from "@/client/write-invalidation";
+import { visitPage } from "@/server/visits/contract";
+import { useQueryClient } from "@tanstack/react-query";
 import { usePermissions } from "@/components/permissions-provider";
 import { PERMISSIONS } from "@/server/permissions";
 
@@ -24,6 +27,7 @@ const AppointmentPage = ({ params }: { params: Promise<{ id: string }> }) => {
   const { can } = usePermissions();
 
   const router = useRouter();
+  const queryClient = useQueryClient();
   const { id } = use(params);
   const { isPending, isError, data: appointment } = useAppointmentDetail(id);
   const [isCheckingIn, startCheckingIn] = useTransition();
@@ -34,7 +38,16 @@ const AppointmentPage = ({ params }: { params: Promise<{ id: string }> }) => {
     startCheckingIn(async () => {
       const result = await checkInAppointment(id);
 
-      if (!result.ok) toast.error(result.error.message);
+      if (!result.ok) {
+        toast.error(result.error.message);
+        return;
+      }
+
+      await invalidateWrite(queryClient, "checkInAppointment", {
+        appointmentId: result.data.appointmentId,
+        visitId: result.data.visitId,
+      });
+      router.push(visitPage(result.data.visitId));
     });
   };
 

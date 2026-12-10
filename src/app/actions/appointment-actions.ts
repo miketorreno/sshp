@@ -1,16 +1,11 @@
 "use server";
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { revalidateWrite } from "@/app/actions/revalidate-write";
 import {
   actionFailure,
   FAILURE_CODES,
   parseSubmission,
   type ActionResult,
 } from "@/lib/action-result";
-import {
-  APPOINTMENT_CALENDAR_PAGE,
-  APPOINTMENT_LIST_PAGE,
-} from "@/server/appointments/contract";
 import {
   checkInAppointment as checkInAppointmentCommand,
   createAppointment as createAppointmentCommand,
@@ -31,8 +26,9 @@ import {
 
 /**
  * Form commands for appointments. They own the form contract: parse and validate
- * the submission, run the command, revalidate the affected pages, and redirect
- * on success. Failures come back as results so the form can show them.
+ * the submission, run the command, and revalidate the affected pages. The result
+ * always comes back — success included — so the calling form can invalidate its
+ * cached reads and then navigate. Only the auth actions redirect.
  */
 
 export async function createAppointment(
@@ -49,8 +45,9 @@ export async function createAppointment(
 
   if (!result.ok) return result;
 
-  revalidateAppointmentPages();
-  redirect(appointmentPage(result.data.id));
+  revalidateWrite("createAppointment", { appointmentId: result.data.id });
+
+  return result;
 }
 
 export async function updateAppointment(
@@ -78,13 +75,14 @@ export async function updateAppointment(
 
   if (!result.ok) return result;
 
-  revalidateAppointmentPages();
-  redirect(appointmentPage(result.data.id));
+  revalidateWrite("updateAppointment", { appointmentId: result.data.id });
+
+  return result;
 }
 
 /**
- * Archiving is not a form submission, so it reports instead of redirecting: the
- * caller stays where it is and invalidates the reads the archive changed.
+ * Archiving is not a form submission, so it reports: the caller stays where it is
+ * and invalidates the reads the archive changed.
  */
 export async function archiveAppointment(
   appointmentId: string,
@@ -93,7 +91,7 @@ export async function archiveAppointment(
 
   if (!result.ok) return result;
 
-  revalidateAppointmentPages();
+  revalidateWrite("archiveAppointment", { appointmentId });
 
   return result;
 }
@@ -112,14 +110,15 @@ export async function restoreAppointment(
 
   if (!result.ok) return result;
 
-  revalidateAppointmentPages();
+  revalidateWrite("restoreAppointment", { appointmentId });
 
   return result;
 }
 
 /**
- * A check-in ends in the visit it opened, so it reports a failure and otherwise
- * navigates to that visit.
+ * A check-in ends in the visit it opened, so it reports the visit and the caller
+ * navigates to it. The click-in also changes the appointment, the calendar, Today's
+ * Outpatients, and the new visit, and the write-impact map revalidates all four.
  */
 export async function checkInAppointment(
   appointmentId: string,
@@ -128,15 +127,10 @@ export async function checkInAppointment(
 
   if (!result.ok) return result;
 
-  revalidateAppointmentPages();
-  redirect(`/visits/${result.data.visitId}`);
-}
+  revalidateWrite("checkInAppointment", {
+    appointmentId,
+    visitId: result.data.visitId,
+  });
 
-function revalidateAppointmentPages() {
-  revalidatePath(APPOINTMENT_LIST_PAGE);
-  revalidatePath(APPOINTMENT_CALENDAR_PAGE);
-}
-
-function appointmentPage(appointmentId: string) {
-  return `/appointments/${appointmentId}`;
+  return result;
 }

@@ -20,7 +20,8 @@ import {
 } from "@/components/ui/select";
 import { requestMedicationOrder } from "@/app/actions/order-actions";
 import { useMedications } from "@/client/medications/queries";
-import { invalidateVisitWrites, useVisitDetail } from "@/client/visits/queries";
+import { useVisitDetail } from "@/client/visits/queries";
+import { invalidateWrite } from "@/client/write-invalidation";
 import { visitPage } from "@/server/visits/contract";
 
 type MedicationOrderActionState =
@@ -50,7 +51,9 @@ const AddMedicationRequest = ({ params }: { params: Promise<{ id: string }> }) =
       const outcome = await requestMedicationOrder(formData);
 
       if (outcome.ok) {
-        await invalidateVisitWrites(queryClient, id);
+        await invalidateWrite(queryClient, "requestMedicationOrder", {
+          visitId: id,
+        });
         router.push(visitPage(id));
       }
 

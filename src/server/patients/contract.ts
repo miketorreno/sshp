@@ -59,6 +59,9 @@ export const COMBOBOX_PAGE_SIZE = 8;
  */
 export const PATIENT_SEARCH_DEBOUNCE_MS = 300;
 
+/** The server-rendered page for one patient. */
+export const patientPage = (patientId: string) => `/patients/${patientId}`;
+
 export const patientApiPaths = {
   list: (query: PatientListQuery = {}) => {
     const params = new URLSearchParams();

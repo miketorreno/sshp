@@ -28,10 +28,8 @@ import {
 import { calculateAge } from "@/lib/clinic-time";
 import { usePermissions } from "@/components/permissions-provider";
 import { PERMISSIONS } from "@/server/permissions";
-import {
-  invalidatePatientWrites,
-  usePatientList,
-} from "@/client/patients/queries";
+import { usePatientList } from "@/client/patients/queries";
+import { invalidateWrite } from "@/client/write-invalidation";
 import { useDebouncedValue } from "@/hooks/use-debounced-value";
 import { lastPageOf } from "@/lib/paging";
 import {
@@ -105,7 +103,7 @@ const AllPatientsPage = () => {
       }
 
       toast.success("Patient archived");
-      await invalidatePatientWrites(queryClient, patientId);
+      await invalidateWrite(queryClient, "archivePatient", { patientId });
     });
   };
 

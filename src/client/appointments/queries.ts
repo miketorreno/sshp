@@ -4,6 +4,7 @@ import {
   useQuery,
   type QueryClient,
 } from "@tanstack/react-query";
+import { invalidateWrite } from "@/client/write-invalidation";
 import { apiGet } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import {
@@ -24,14 +25,19 @@ export const appointmentQueries = {
   list: (query: AppointmentListQuery = {}) =>
     queryOptions({
       queryKey: queryKeys.appointments.list(query),
-      queryFn: () =>
-        apiGet<AppointmentSummaryDto[]>(appointmentApiPaths.list(query)),
+      queryFn: ({ signal }) =>
+        apiGet<AppointmentSummaryDto[]>(appointmentApiPaths.list(query), {
+          signal,
+        }),
     }),
   detail: (appointmentId: string) =>
     queryOptions({
       queryKey: queryKeys.appointments.detail(appointmentId),
-      queryFn: () =>
-        apiGet<AppointmentDetailDto>(appointmentApiPaths.detail(appointmentId)),
+      queryFn: ({ signal }) =>
+        apiGet<AppointmentDetailDto>(
+          appointmentApiPaths.detail(appointmentId),
+          { signal },
+        ),
     }),
 };
 
@@ -45,8 +51,18 @@ export const useAppointmentList = (
   options: { enabled?: boolean } = {},
 ) => useQuery({ ...appointmentQueries.list(query), enabled: options.enabled });
 
+/**
+ * One appointment's detail read.
+ *
+ * An empty id names no appointment, so the read stays off rather than asking for
+ * `/api/appointments/` and receiving a 404 — which is how a caller that has
+ * nothing to look up yet avoids a failing request on every render.
+ */
 export const useAppointmentDetail = (appointmentId: string) =>
-  useQuery(appointmentQueries.detail(appointmentId));
+  useQuery({
+    ...appointmentQueries.detail(appointmentId),
+    enabled: appointmentId !== "",
+  });
 
 /**
  * An appointment write can change any page of the list, the calendar's events,
@@ -56,10 +72,5 @@ export async function invalidateAppointmentWrites(
   queryClient: QueryClient,
   appointmentId: string,
 ): Promise<void> {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: queryKeys.appointments.lists() }),
-    queryClient.invalidateQueries({
-      queryKey: queryKeys.appointments.detail(appointmentId),
-    }),
-  ]);
+  await invalidateWrite(queryClient, "updateAppointment", { appointmentId });
 }

@@ -12,7 +12,8 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { requestLabOrder } from "@/app/actions/order-actions";
-import { invalidateVisitWrites, useVisitDetail } from "@/client/visits/queries";
+import { useVisitDetail } from "@/client/visits/queries";
+import { invalidateWrite } from "@/client/write-invalidation";
 import { visitPage } from "@/server/visits/contract";
 
 type LabOrderActionState = Awaited<ReturnType<typeof requestLabOrder>> | null;
@@ -38,7 +39,9 @@ const AddLabRequest = ({ params }: { params: Promise<{ id: string }> }) => {
       const outcome = await requestLabOrder(formData);
 
       if (outcome.ok) {
-        await invalidateVisitWrites(queryClient, id);
+        await invalidateWrite(queryClient, "requestLabOrder", {
+          visitId: id,
+        });
         router.push(visitPage(id));
       }
 

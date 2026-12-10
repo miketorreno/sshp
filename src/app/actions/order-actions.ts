@@ -1,13 +1,13 @@
 "use server";
 import type { ZodType } from "zod";
-import { revalidatePath } from "next/cache";
+import { revalidateWrite } from "@/app/actions/revalidate-write";
 import {
   actionFailure,
   FAILURE_CODES,
   parseSubmission,
   type ActionResult,
 } from "@/lib/action-result";
-import { visitPage } from "@/server/visits/contract";
+import type { WriteCommand } from "@/lib/write-impacts";
 import {
   archiveImagingOrder as archiveImagingOrderCommand,
   archiveLabOrder as archiveLabOrderCommand,
@@ -67,31 +67,35 @@ type OrderRequest<Input> = {
   ordering: string;
   schema: ZodType<Input>;
   submitted: (formData: FormData) => unknown;
-  command: (
+  write: (
     visitId: string,
     input: Input,
   ) => Promise<ActionResult<OrderWriteResult>>;
+  command: WriteCommand;
 };
 
 const LAB_REQUEST: OrderRequest<LabOrderInput> = {
   ordering: "a lab test",
   schema: requestLabOrderSchema,
   submitted: requestLabOrderInputFromFormData,
-  command: requestLabOrderCommand,
+  write: requestLabOrderCommand,
+  command: "requestLabOrder",
 };
 
 const IMAGING_REQUEST: OrderRequest<ImagingOrderInput> = {
   ordering: "an imaging study",
   schema: requestImagingOrderSchema,
   submitted: requestImagingOrderInputFromFormData,
-  command: requestImagingOrderCommand,
+  write: requestImagingOrderCommand,
+  command: "requestImagingOrder",
 };
 
 const MEDICATION_REQUEST: OrderRequest<MedicationOrderInput> = {
   ordering: "a medication",
   schema: requestMedicationOrderSchema,
   submitted: requestMedicationOrderInputFromFormData,
-  command: requestMedicationOrderCommand,
+  write: requestMedicationOrderCommand,
+  command: "requestMedicationOrder",
 };
 
 /**
@@ -112,9 +116,9 @@ async function requestOrder<Input>(
 
   if (!submission.ok) return submission;
 
-  const result = await request.command(visit.id, submission.input);
+  const result = await request.write(visit.id, submission.input);
 
-  return revalidated(result, visit.id);
+  return revalidated(result, request.command, visit.id);
 }
 
 /**
@@ -127,7 +131,7 @@ export async function archiveLabOrder(
 ): Promise<ActionResult<OrderArchiveResult>> {
   const result = await archiveLabOrderCommand(visitId, orderId);
 
-  return revalidated(result, visitId);
+  return revalidated(result, "archiveLabOrder", visitId);
 }
 
 export async function archiveImagingOrder(
@@ -136,7 +140,7 @@ export async function archiveImagingOrder(
 ): Promise<ActionResult<OrderArchiveResult>> {
   const result = await archiveImagingOrderCommand(visitId, orderId);
 
-  return revalidated(result, visitId);
+  return revalidated(result, "archiveImagingOrder", visitId);
 }
 
 export async function archiveMedicationOrder(
@@ -145,7 +149,7 @@ export async function archiveMedicationOrder(
 ): Promise<ActionResult<OrderArchiveResult>> {
   const result = await archiveMedicationOrderCommand(visitId, orderId);
 
-  return revalidated(result, visitId);
+  return revalidated(result, "archiveMedicationOrder", visitId);
 }
 
 /**
@@ -163,7 +167,7 @@ export async function restoreLabOrder(
 ): Promise<ActionResult<OrderRestoreResult>> {
   const result = await restoreLabOrderCommand(visitId, orderId);
 
-  return revalidated(result, visitId);
+  return revalidated(result, "restoreLabOrder", visitId);
 }
 
 export async function restoreImagingOrder(
@@ -172,7 +176,7 @@ export async function restoreImagingOrder(
 ): Promise<ActionResult<OrderRestoreResult>> {
   const result = await restoreImagingOrderCommand(visitId, orderId);
 
-  return revalidated(result, visitId);
+  return revalidated(result, "restoreImagingOrder", visitId);
 }
 
 export async function restoreMedicationOrder(
@@ -181,7 +185,7 @@ export async function restoreMedicationOrder(
 ): Promise<ActionResult<OrderRestoreResult>> {
   const result = await restoreMedicationOrderCommand(visitId, orderId);
 
-  return revalidated(result, visitId);
+  return revalidated(result, "restoreMedicationOrder", visitId);
 }
 
 /** The visit an order form is for, which the path rather than the body owns. */
@@ -199,11 +203,12 @@ function visitAddressedBy(formData: FormData, ordering: string) {
 /** Orders are read inside their visit, so a successful write revalidates it. */
 function revalidated<T>(
   result: ActionResult<T>,
+  command: WriteCommand,
   visitId: string,
 ): ActionResult<T> {
   if (!result.ok) return result;
 
-  revalidatePath(visitPage(visitId));
+  revalidateWrite(command, { visitId });
 
   return result;
 }

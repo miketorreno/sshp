@@ -16,7 +16,7 @@ import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 import { createVisit } from "@/app/actions/visit-actions";
 import { fieldErrorReader } from "@/lib/action-result";
-import { invalidateVisitWrites } from "@/client/visits/queries";
+import { invalidateWrite } from "@/client/write-invalidation";
 import { visitPage } from "@/server/visits/contract";
 import { PatientCombobox } from "@/components/patient-combobox";
 import type { PatientSummaryDto } from "@/server/patients/dto";
@@ -41,7 +41,9 @@ const CheckInPage = () => {
       const outcome = await createVisit(formData);
 
       if (outcome.ok) {
-        await invalidateVisitWrites(queryClient, outcome.data.id);
+        await invalidateWrite(queryClient, "createVisit", {
+          visitId: outcome.data.id,
+        });
         router.push(visitPage(outcome.data.id));
       }
 
