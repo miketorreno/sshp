@@ -29,7 +29,10 @@ describe("medication catalogue read", () => {
 
     expect(fetchMock).toHaveBeenCalledWith(
       medicationApiPaths.list(),
-      expect.objectContaining({ headers: { Accept: "application/json" } }),
+      expect.objectContaining({
+        headers: { Accept: "application/json" },
+        signal: expect.any(AbortSignal),
+      }),
     );
   });
 

@@ -1,8 +1,46 @@
 import { QueryClient } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { queryKeys } from "@/lib/query-keys";
-import { invalidateAppointmentWrites } from "@/client/appointments/queries";
+import {
+  appointmentQueries,
+  invalidateAppointmentWrites,
+} from "@/client/appointments/queries";
 import { appointmentApiPaths } from "@/server/appointments/contract";
+
+const respondWith = (body: unknown) =>
+  vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response(JSON.stringify(body), { status: 200 }));
+
+describe("appointment reads forward cancellation", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("forwards React Query's abort signal on the list read", async () => {
+    const fetchMock = respondWith([]);
+
+    await new QueryClient().fetchQuery(appointmentQueries.list({ page: 1 }));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      appointmentApiPaths.list({ page: 1 }),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  it("forwards it on the detail read", async () => {
+    const fetchMock = respondWith({});
+
+    await new QueryClient().fetchQuery(
+      appointmentQueries.detail("appointment-1"),
+    );
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      appointmentApiPaths.detail("appointment-1"),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+});
 
 describe("the appointment list path", () => {
   it("asks for the window it was given, so the calendar reads its days", () => {

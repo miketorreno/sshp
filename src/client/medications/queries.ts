@@ -15,8 +15,8 @@ export const medicationQueries = {
   list: () =>
     queryOptions({
       queryKey: queryKeys.medications.list(),
-      queryFn: () =>
-        apiGet<MedicationSummaryDto[]>(medicationApiPaths.list()),
+      queryFn: ({ signal }) =>
+        apiGet<MedicationSummaryDto[]>(medicationApiPaths.list(), { signal }),
     }),
 };
 

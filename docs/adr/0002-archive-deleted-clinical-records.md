@@ -1,7 +1,7 @@
 ---
 status: accepted
 date: 2026-09-25
-amended: 2026-10-01
+amended: 2026-11-12
 ---
 
 # Archive deleted clinical records
@@ -9,6 +9,8 @@ amended: 2026-10-01
 Existing delete operations will archive records by setting their existing `deletedAt` field rather than destroying rows. Archiving preserves history: the command means that a record leaves normal clinical views and remains retained.
 
 > Amended 2026-10-01 by #30: the label is **Archive** everywhere a person reads or writes one, the `delete*` command and action names are `archive*`, restore is a command of its own, and roles hold the permissions this document left to the boundary. The deferrals this document named are settled by [ADR 0005](0005-role-permissions-at-the-read-and-write-boundary.md) and by the restore rules below; attribution is [ADR 0006](0006-attribution-and-archive-history.md).
+>
+> Amended 2026-11-12 by #20: the archive screen and its reads now exist, so the "no read of archived records yet" and "restoring has no interface yet" statements below describe a past state. Each domain has an authenticated archive `GET` route gated by its `*:archive` permission, and the screen offers Restore where the role holds `*:restore`; the transport is in [ADR 0001](0001-authenticated-read-routes-and-write-actions.md).
 
 ## Rules
 
@@ -34,9 +36,9 @@ Restoring is a command of its own rather than the absence of a delete, and it an
 - **Is it idempotent?** Yes. Restoring an already active record is the outcome the caller wanted, not a failure, and it answers with `restoredAt: null` because there was no archive left to reverse. A retried restore reports the same thing the first one did.
 - **What if the record above it is archived?** The restore is refused with the same NOT_FOUND the archive reported. A visit under an archived patient, or a reading or order under an archived visit, is not restorable until what holds it up is restored first, so an archive unwinds from the top down rather than all at once.
 - **What does a restore not undo?** It does not undo a checkout or a check-in. The end of a visit and the fact a patient arrived are recorded once and are not consequences of an archive; a restored visit reads as the closed visit it was, and a restored appointment keeps the check-in that keeps the unique index on `Visit.appointmentId` occupied.
-- **What do the reads expose?** Nothing new. Normal clinical reads keep hiding archived records before and after a restore, so a restore does not widen what any read shows. There is no read of archived records yet: browsing the archive is a screen, and the screen is a follow-up, not a hole in the policy.
+- **What do the reads expose?** Nothing new to normal clinical reads, which keep hiding archived records before and after a restore, so a restore does not widen what any of them shows. The archive itself is read by an authenticated `GET` route per domain, gated by that domain's `*:archive` permission (ADR 0001); browsing it is an archive-steward act, not a hole in the policy.
 
-Restoring has no interface yet — there is no list of archived records to restore from. The commands are the decision; the screen that makes them reachable is named as a follow-up in ADR 0001.
+The archive screen lists archived records per domain and offers Restore where the role holds the domain's `*:restore` permission. The commands are the decision; the restore actions wrap them for the screen as recorded in [ADR 0001](0001-authenticated-read-routes-and-write-actions.md).
 
 The existing schema already provides `deletedAt` on the affected domain models, so this decision does not require a field-adding migration. Read filters and relationship-aware lookups still need to be applied consistently. A child cannot be treated as active merely because its own row is active if any ancestor record is archived.
 

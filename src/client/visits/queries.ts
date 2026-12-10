@@ -21,12 +21,14 @@ export const visitQueries = {
   list: (query: VisitListQuery = {}) =>
     queryOptions({
       queryKey: queryKeys.visits.list(query),
-      queryFn: () => apiGet<VisitSummaryDto[]>(visitApiPaths.list(query)),
+      queryFn: ({ signal }) =>
+        apiGet<VisitSummaryDto[]>(visitApiPaths.list(query), { signal }),
     }),
   detail: (visitId: string) =>
     queryOptions({
       queryKey: queryKeys.visits.detail(visitId),
-      queryFn: () => apiGet<VisitDetailDto>(visitApiPaths.detail(visitId)),
+      queryFn: ({ signal }) =>
+        apiGet<VisitDetailDto>(visitApiPaths.detail(visitId), { signal }),
     }),
 };
 
@@ -35,8 +37,18 @@ export const useVisitList = (
   options: { enabled?: boolean } = {},
 ) => useQuery({ ...visitQueries.list(query), enabled: options.enabled });
 
+/**
+ * One visit's detail read.
+ *
+ * An empty id names no visit, so the read stays off rather than asking for
+ * `/api/visits/` and receiving a 404 — which is how a caller that has nothing to
+ * look up yet avoids a failing request on every render.
+ */
 export const useVisitDetail = (visitId: string) =>
-  useQuery(visitQueries.detail(visitId));
+  useQuery({
+    ...visitQueries.detail(visitId),
+    enabled: visitId !== "",
+  });
 
 /**
  * A visit write can change any page of the list and the written visit's own

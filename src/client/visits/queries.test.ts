@@ -1,7 +1,43 @@
 import { QueryClient } from "@tanstack/react-query";
-import { describe, expect, it } from "vitest";
-import { invalidateVisitWrites } from "@/client/visits/queries";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { invalidateVisitWrites, visitQueries } from "@/client/visits/queries";
 import { queryKeys } from "@/lib/query-keys";
+import { visitApiPaths } from "@/server/visits/contract";
+
+const respondWith = (body: unknown) =>
+  vi
+    .spyOn(globalThis, "fetch")
+    .mockResolvedValue(new Response(JSON.stringify(body), { status: 200 }));
+
+describe("visit reads forward cancellation", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it("forwards React Query's abort signal on the list read", async () => {
+    const fetchMock = respondWith([]);
+
+    await new QueryClient().fetchQuery(
+      visitQueries.list({ patientId: "patient-1" }),
+    );
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      visitApiPaths.list({ patientId: "patient-1" }),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+
+  it("forwards it on the detail read", async () => {
+    const fetchMock = respondWith({});
+
+    await new QueryClient().fetchQuery(visitQueries.detail("visit-1"));
+
+    expect(fetchMock).toHaveBeenCalledWith(
+      visitApiPaths.detail("visit-1"),
+      expect.objectContaining({ signal: expect.any(AbortSignal) }),
+    );
+  });
+});
 
 describe("visit write invalidation", () => {
   it("invalidates every visit read a write affects, and nothing else", async () => {
