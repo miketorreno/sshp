@@ -4,6 +4,7 @@ import {
   useQuery,
   type QueryClient,
 } from "@tanstack/react-query";
+import { invalidateWrite } from "@/client/write-invalidation";
 import { apiGet } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
 import {
@@ -56,10 +57,5 @@ export async function invalidateAppointmentWrites(
   queryClient: QueryClient,
   appointmentId: string,
 ): Promise<void> {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: queryKeys.appointments.lists() }),
-    queryClient.invalidateQueries({
-      queryKey: queryKeys.appointments.detail(appointmentId),
-    }),
-  ]);
+  await invalidateWrite(queryClient, "updateAppointment", { appointmentId });
 }

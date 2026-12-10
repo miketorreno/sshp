@@ -1,13 +1,11 @@
 "use server";
-import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
+import { revalidateWrite } from "@/app/actions/revalidate-write";
 import {
   actionFailure,
   FAILURE_CODES,
   parseSubmission,
   type ActionResult,
 } from "@/lib/action-result";
-import { PATIENT_PAGES } from "@/server/patients/contract";
 import {
   createPatient as createPatientCommand,
   archivePatient as archivePatientCommand,
@@ -24,8 +22,9 @@ import {
 
 /**
  * Form commands for patients. They own the form contract: parse and validate
- * the submission, run the command, revalidate the affected page, and redirect
- * on success. Failures come back as results so the form can show them.
+ * the submission, run the command, and revalidate the affected pages. The result
+ * always comes back — success included — so the calling form can invalidate its
+ * cached reads and then navigate. Only the auth actions redirect.
  */
 
 export async function createPatient(
@@ -39,8 +38,9 @@ export async function createPatient(
 
   if (!result.ok) return result;
 
-  revalidatePatientPages();
-  redirect(patientPage(result.data.id));
+  revalidateWrite("createPatient", { patientId: result.data.id });
+
+  return result;
 }
 
 export async function updatePatient(
@@ -62,13 +62,14 @@ export async function updatePatient(
 
   if (!result.ok) return result;
 
-  revalidatePatientPages();
-  redirect(patientPage(result.data.id));
+  revalidateWrite("updatePatient", { patientId: result.data.id });
+
+  return result;
 }
 
 /**
- * Archiving is not a form submission, so it reports instead of redirecting: the
- * caller stays where it is and invalidates the reads the archive changed.
+ * Archiving is not a form submission, so it reports: the caller stays where it is
+ * and invalidates the reads the archive changed.
  */
 export async function archivePatient(
   patientId: string,
@@ -77,7 +78,7 @@ export async function archivePatient(
 
   if (!result.ok) return result;
 
-  revalidatePatientPages();
+  revalidateWrite("archivePatient", { patientId });
 
   return result;
 }
@@ -97,21 +98,9 @@ export async function restorePatient(
 
   if (!result.ok) return result;
 
-  revalidatePatientPages();
-  revalidatePath(patientPage(patientId));
+  revalidateWrite("restorePatient", { patientId });
 
   return result;
-}
-
-/**
- * Revalidates every server-rendered path a patient write changed.
- *
- * The list because the rows changed, and the report because every panel on it is
- * derived from those same rows — a new patient moves the totals, the new count,
- * and the age bands at once.
- */
-function revalidatePatientPages(): void {
-  for (const page of PATIENT_PAGES) revalidatePath(page);
 }
 
 /** Parses a patient submission, or returns the failure the form should show. */
@@ -120,8 +109,4 @@ function parsePatientForm(formData: FormData) {
     patientInputSchema,
     patientInputFromFormData(formData),
   );
-}
-
-function patientPage(patientId: string) {
-  return `/patients/${patientId}`;
 }

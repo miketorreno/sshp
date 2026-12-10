@@ -1,33 +1,21 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-class RedirectSignal extends Error {
-  constructor(readonly url: string) {
-    super(`NEXT_REDIRECT: ${url}`);
-  }
-}
+const { table, getSession, revalidatePath } = await vi.hoisted(async () => {
+  const { createAppointmentTable } = await import(
+    "@/server/appointments/test-support/appointment-table"
+  );
 
-const { table, getSession, revalidatePath, redirect } = await vi.hoisted(
-  async () => {
-    const { createAppointmentTable } = await import(
-      "@/server/appointments/test-support/appointment-table"
-    );
-
-    return {
-      table: createAppointmentTable(),
-      getSession: vi.fn(),
-      revalidatePath: vi.fn(),
-      redirect: vi.fn(),
-    };
-  }
-);
+  return {
+    table: createAppointmentTable(),
+    getSession: vi.fn(),
+    revalidatePath: vi.fn(),
+  };
+});
 
 vi.mock("@/lib/prisma", () => ({ getPrisma: () => table.prisma }));
 vi.mock("@/lib/auth", () => ({ getAuth: () => ({ api: { getSession } }) }));
 vi.mock("next/headers", () => ({ headers: async () => new Headers() }));
 vi.mock("next/cache", () => ({ revalidatePath }));
-vi.mock("next/navigation", () => ({
-  redirect: (url: string) => redirect(url),
-}));
 
 import {
   checkInAppointment,
@@ -132,9 +120,6 @@ describe("appointment form commands", () => {
     getSession.mockReset().mockResolvedValue(SESSION);
     seed();
     revalidatePath.mockReset();
-    redirect.mockReset().mockImplementation((url: string) => {
-      throw new RedirectSignal(url);
-    });
   });
 
   it("refuses every form command without a session", async () => {
@@ -155,7 +140,6 @@ describe("appointment form commands", () => {
 
     expect(table.appointments).toEqual([APPOINTMENT]);
     expect(table.visits).toEqual([]);
-    expect(redirect).not.toHaveBeenCalled();
   });
 
   describe("create", () => {
@@ -169,7 +153,6 @@ describe("appointment form commands", () => {
         error: { code: FAILURE_CODES.INVALID_INPUT },
       });
       expect(table.appointments).toEqual([APPOINTMENT]);
-      expect(redirect).not.toHaveBeenCalled();
     });
 
     it("rejects an appointment that ends before it starts", async () => {
@@ -205,35 +188,32 @@ describe("appointment form commands", () => {
     });
 
     it("stores a cleared reason as empty rather than keeping the old one", async () => {
-      await expect(
-        createAppointment(
-          appointmentForm({
-            patientId: "patient-1",
-            reason: "",
-            startDateTime: "2026-03-05T09:00",
-            endDateTime: "2026-03-05T09:30",
-          })
-        )
-      ).rejects.toBeInstanceOf(RedirectSignal);
+      await createAppointment(
+        appointmentForm({
+          patientId: "patient-1",
+          reason: "",
+          startDateTime: "2026-03-05T09:00",
+          endDateTime: "2026-03-05T09:30",
+        })
+      );
 
       const created = table.appointments[1];
 
       expect(created).toMatchObject({ reason: null });
     });
 
-    it("writes the parsed input, revalidates and redirects", async () => {
-      await expect(
-        createAppointment(
-          appointmentForm({
-            startDateTime: "2026-03-05T09:00",
-            endDateTime: "2026-03-05T09:30",
-            appointmentType: "IMAGING",
-          })
-        )
-      ).rejects.toBeInstanceOf(RedirectSignal);
+    it("writes the parsed input, revalidates and reports the new appointment", async () => {
+      const result = await createAppointment(
+        appointmentForm({
+          startDateTime: "2026-03-05T09:00",
+          endDateTime: "2026-03-05T09:30",
+          appointmentType: "IMAGING",
+        })
+      );
 
       const created = table.appointments[1];
 
+      expect(result).toEqual({ ok: true, data: { id: created?.id } });
       expect(created).toMatchObject({
         patientId: "patient-1",
         providerId: "user-1",
@@ -245,7 +225,6 @@ describe("appointment form commands", () => {
       });
       expect(revalidatePath).toHaveBeenCalledWith("/appointments/all");
       expect(revalidatePath).toHaveBeenCalledWith("/appointments/calendar");
-      expect(redirect).toHaveBeenCalledWith(`/appointments/${created?.id}`);
     });
   });
 
@@ -260,7 +239,7 @@ describe("appointment form commands", () => {
       expect(table.appointments).toEqual([APPOINTMENT]);
     });
 
-    it("updates the addressed appointment and redirects to it", async () => {
+    it("updates the addressed appointment and reports it", async () => {
       await expect(
         updateAppointment(
           appointmentForm({
@@ -270,7 +249,7 @@ describe("appointment form commands", () => {
             appointmentStatus: "CANCELLED",
           })
         )
-      ).rejects.toBeInstanceOf(RedirectSignal);
+      ).resolves.toEqual({ ok: true, data: { id: "appointment-1" } });
 
       expect(table.findAppointment("appointment-1")).toMatchObject({
         startDateTime: new Date("2026-03-06T11:00:00Z"),
@@ -278,7 +257,6 @@ describe("appointment form commands", () => {
         appointmentStatus: "CANCELLED",
         patientId: "patient-1",
       });
-      expect(redirect).toHaveBeenCalledWith("/appointments/appointment-1");
     });
 
     it("never moves an appointment to the patient the form submitted", async () => {
@@ -291,11 +269,9 @@ describe("appointment form commands", () => {
         deletedAt: null,
       });
 
-      await expect(
-        updateAppointment(
-          appointmentForm({ id: "appointment-1", patientId: "patient-2" })
-        )
-      ).rejects.toBeInstanceOf(RedirectSignal);
+      await updateAppointment(
+        appointmentForm({ id: "appointment-1", patientId: "patient-2" })
+      );
 
       expect(table.findAppointment("appointment-1")?.patientId).toBe(
         "patient-1"
@@ -309,7 +285,6 @@ describe("appointment form commands", () => {
         ok: false,
         error: { code: FAILURE_CODES.NOT_FOUND, message: "Appointment not found" },
       });
-      expect(redirect).not.toHaveBeenCalled();
     });
   });
 
@@ -320,7 +295,6 @@ describe("appointment form commands", () => {
       expect(result).toMatchObject({ ok: true, data: { id: "appointment-1" } });
       expect(revalidatePath).toHaveBeenCalledWith("/appointments/all");
       expect(revalidatePath).toHaveBeenCalledWith("/appointments/calendar");
-      expect(redirect).not.toHaveBeenCalled();
     });
 
     it("never deletes the appointment row", async () => {
@@ -334,19 +308,25 @@ describe("appointment form commands", () => {
   });
 
   describe("check in", () => {
-    it("opens the visit and navigates to it", async () => {
-      await expect(checkInAppointment("appointment-1")).rejects.toBeInstanceOf(
-        RedirectSignal
-      );
+    it("opens the visit and reports it, so the caller can navigate to it", async () => {
+      const result = await checkInAppointment("appointment-1");
 
       const visit = table.visits[0];
 
+      expect(result).toEqual({
+        ok: true,
+        data: { appointmentId: "appointment-1", visitId: visit?.id },
+      });
       expect(visit).toMatchObject({ appointmentId: "appointment-1" });
       expect(table.findAppointment("appointment-1")?.appointmentStatus).toBe(
         "ATTENDED"
       );
+      // Check-in changes the appointment the row left, the clinic day's outpatient
+      // list, and the visit page the caller navigates to.
       expect(revalidatePath).toHaveBeenCalledWith("/appointments/all");
-      expect(redirect).toHaveBeenCalledWith(`/visits/${visit?.id}`);
+      expect(revalidatePath).toHaveBeenCalledWith("/appointments/calendar");
+      expect(revalidatePath).toHaveBeenCalledWith("/patients/outpatients");
+      expect(revalidatePath).toHaveBeenCalledWith(`/visits/${visit?.id}`);
     });
 
     it("reports the conflict instead of opening a second visit", async () => {
@@ -375,7 +355,6 @@ describe("appointment form commands", () => {
       expect(table.findAppointment("appointment-1")?.deletedAt).toBeNull();
       expect(revalidatePath).toHaveBeenCalledWith("/appointments/all");
       expect(revalidatePath).toHaveBeenCalledWith("/appointments/calendar");
-      expect(redirect).not.toHaveBeenCalled();
     });
 
     it("refuses a clinician, who may archive an appointment but not bring one back", async () => {

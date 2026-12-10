@@ -87,3 +87,7 @@ export const appointmentApiPaths = {
 /** The server-rendered paths any appointment write revalidates. */
 export const APPOINTMENT_LIST_PAGE = "/appointments/all";
 export const APPOINTMENT_CALENDAR_PAGE = "/appointments/calendar";
+
+/** The server-rendered page for one appointment. */
+export const appointmentPage = (appointmentId: string) =>
+  `/appointments/${appointmentId}`;

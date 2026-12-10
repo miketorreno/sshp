@@ -1,12 +1,11 @@
 "use server";
-import { revalidatePath } from "next/cache";
+import { revalidateWrite } from "@/app/actions/revalidate-write";
 import {
   actionFailure,
   FAILURE_CODES,
   parseSubmission,
   type ActionResult,
 } from "@/lib/action-result";
-import { OUTPATIENTS_PAGE, visitPage } from "@/server/visits/contract";
 import {
   checkoutVisit as checkoutVisitCommand,
   createVisit as createVisitCommand,
@@ -52,7 +51,7 @@ export async function createVisit(
 
   if (!result.ok) return result;
 
-  revalidateVisitPages(result.data.id);
+  revalidateWrite("createVisit", { visitId: result.data.id });
 
   return result;
 }
@@ -84,7 +83,7 @@ export async function updateVisit(
 
   if (!result.ok) return result;
 
-  revalidateVisitPages(visitId);
+  revalidateWrite("updateVisit", { visitId });
 
   return result;
 }
@@ -100,7 +99,7 @@ export async function checkoutVisit(
 
   if (!result.ok) return result;
 
-  revalidateVisitPages(visitId);
+  revalidateWrite("checkoutVisit", { visitId });
 
   return result;
 }
@@ -116,7 +115,7 @@ export async function archiveVisit(
 
   if (!result.ok) return result;
 
-  revalidateVisitPages(visitId);
+  revalidateWrite("archiveVisit", { visitId });
 
   return result;
 }
@@ -135,13 +134,7 @@ export async function restoreVisit(
 
   if (!result.ok) return result;
 
-  revalidateVisitPages(visitId);
+  revalidateWrite("restoreVisit", { visitId });
 
   return result;
-}
-
-/** A visit shows in the clinic day, and in itself. */
-function revalidateVisitPages(visitId: string) {
-  revalidatePath(OUTPATIENTS_PAGE);
-  revalidatePath(visitPage(visitId));
 }

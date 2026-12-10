@@ -1,5 +1,9 @@
 "use client";
 import { useActionState } from "react";
+import { useRouter } from "next/navigation";
+import { useQueryClient } from "@tanstack/react-query";
+import { invalidateWrite } from "@/client/write-invalidation";
+import { patientPage } from "@/server/patients/contract";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -15,11 +19,24 @@ import {
 } from "@/components/ui/select";
 
 const AddPatientPage = () => {
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const [result, submit, isSubmitting] = useActionState(
     async (
       _previous: Awaited<ReturnType<typeof createPatient>> | null,
       formData: FormData
-    ) => createPatient(formData),
+    ) => {
+      const outcome = await createPatient(formData);
+
+      if (outcome.ok) {
+        await invalidateWrite(queryClient, "createPatient", {
+          patientId: outcome.data.id,
+        });
+        router.push(patientPage(outcome.data.id));
+      }
+
+      return outcome;
+    },
     null
   );
 

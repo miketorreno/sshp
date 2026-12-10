@@ -4,11 +4,10 @@ import {
   useQuery,
   type QueryClient,
 } from "@tanstack/react-query";
-import { invalidateAppointmentWrites } from "@/client/appointments/queries";
-import { invalidatePatientWrites } from "@/client/patients/queries";
-import { invalidateVisitWrites } from "@/client/visits/queries";
+import { invalidateWrite } from "@/client/write-invalidation";
 import { apiGet } from "@/lib/api-client";
 import { queryKeys } from "@/lib/query-keys";
+import type { WriteCommand, WriteContext } from "@/lib/write-impacts";
 import {
   archiveApiPaths,
   type ArchiveListQuery,
@@ -85,6 +84,36 @@ export type RestoredArchiveRecord =
   | { section: "orders"; visitId: string };
 
 /**
+ * Which restore command a section's rows run.
+ *
+ * A restore is a write to the record's own domain, so it goes through the same map
+ * as the command did: the map already knows that bringing a visit back changes the
+ * report's figures and that bringing a patient back unblocks their appointments
+ * and visits.
+ */
+const RESTORE_COMMAND: Record<ArchiveSectionKey, WriteCommand> = {
+  patients: "restorePatient",
+  appointments: "restoreAppointment",
+  visits: "restoreVisit",
+  vitals: "restoreVitals",
+  orders: "restoreLabOrder",
+};
+
+function restoredContext(restored: RestoredArchiveRecord): WriteContext {
+  switch (restored.section) {
+    case "patients":
+      return { patientId: restored.id };
+    case "appointments":
+      return { appointmentId: restored.id };
+    case "visits":
+      return { visitId: restored.id };
+    case "vitals":
+    case "orders":
+      return { visitId: restored.visitId };
+  }
+}
+
+/**
  * A restore takes one row out of the archive, and every section can be standing
  * behind it: bringing a visit back unblocks the readings and orders taken during it,
  * and bringing a patient back unblocks all of them at once. So a restore forgets
@@ -98,60 +127,9 @@ export async function invalidateArchiveWrites(
   queryClient: QueryClient,
   restored: RestoredArchiveRecord,
 ): Promise<void> {
-  await Promise.all([
-    queryClient.invalidateQueries({ queryKey: queryKeys.archive.sections() }),
-    invalidateRestoredReads(queryClient, restored),
-  ]);
-}
-
-/**
- * The reads one restored record reappears in.
- *
- * A domain's own invalidation is reused rather than restated, so a restore cannot
- * forget a read that the domain's other writes remember. What a restore adds is what
- * an ordinary write does not do: bringing a record back is what un-hides the records
- * that were inactive beneath it.
- */
-async function invalidateRestoredReads(
-  queryClient: QueryClient,
-  restored: RestoredArchiveRecord,
-): Promise<void> {
-  switch (restored.section) {
-    case "patients":
-      await Promise.all([
-        invalidatePatientWrites(queryClient, restored.id),
-        // The patient's visits and appointments were inactive only because their
-        // patient was archived, so restoring the patient puts both lists back.
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.appointments.lists(),
-        }),
-        queryClient.invalidateQueries({ queryKey: queryKeys.visits.lists() }),
-      ]);
-      return;
-    case "appointments":
-      await invalidateAppointmentWrites(queryClient, restored.id);
-      return;
-    case "visits":
-      await Promise.all([
-        invalidateVisitWrites(queryClient, restored.id),
-        // A visit is what "patients seen" is counted from, so a restored visit can
-        // change the report's figures without changing a patient row.
-        queryClient.invalidateQueries({
-          queryKey: queryKeys.patients.reports(),
-        }),
-      ]);
-      return;
-    case "vitals":
-      // A reading is both part of the visit's detail read and the latest reading on
-      // the patient-history list, so a restore changes both.
-      await invalidateVisitWrites(queryClient, restored.visitId);
-      return;
-    case "orders":
-      // An order is read inside its visit and nowhere else, so only the visit's
-      // detail read has to be forgotten.
-      await queryClient.invalidateQueries({
-        queryKey: queryKeys.visits.detail(restored.visitId),
-      });
-      return;
-  }
+  await invalidateWrite(
+    queryClient,
+    RESTORE_COMMAND[restored.section],
+    restoredContext(restored),
+  );
 }

@@ -30,10 +30,9 @@ import {
   checkInAppointment,
   archiveAppointment,
 } from "@/app/actions/appointment-actions";
-import {
-  invalidateAppointmentWrites,
-  useAppointmentList,
-} from "@/client/appointments/queries";
+import { useAppointmentList } from "@/client/appointments/queries";
+import { invalidateWrite } from "@/client/write-invalidation";
+import { visitPage } from "@/server/visits/contract";
 import Pagination from "@/components/pagination";
 import { usePermissions } from "@/components/permissions-provider";
 import { PERMISSIONS } from "@/server/permissions";
@@ -86,7 +85,9 @@ const AllAppointmentsPage = () => {
         return;
       }
 
-      await invalidateAppointmentWrites(queryClient, appointmentId);
+      await invalidateWrite(queryClient, "archiveAppointment", {
+        appointmentId,
+      });
       toast.success("Appointment archived");
     });
   };
@@ -97,7 +98,16 @@ const AllAppointmentsPage = () => {
     startWriting(async () => {
       const result = await checkInAppointment(appointmentId);
 
-      if (!result.ok) toast.error(result.error.message);
+      if (!result.ok) {
+        toast.error(result.error.message);
+        return;
+      }
+
+      await invalidateWrite(queryClient, "checkInAppointment", {
+        appointmentId: result.data.appointmentId,
+        visitId: result.data.visitId,
+      });
+      router.push(visitPage(result.data.visitId));
     });
   };
 
